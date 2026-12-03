@@ -5,7 +5,8 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 import { LessonItem, LessonItemSkeleton, useUnitLessons } from '@/entities/learning';
 import { cn } from '@/shared/lib/cn';
 import { useIsWideViewport } from '@/shared/lib/use-is-wide-viewport';
-import { Icon } from '@/shared/ui/icon';
+import { CardStatus } from '@/shared/ui/card';
+import { BookmarkFillIcon, ChevronRightIcon, Icon, LearningFillIcon } from '@/shared/ui/icon';
 import { SpaceBackground } from '@/shared/ui/layout';
 import { PageHeading } from '@/shared/ui/page-heading';
 import { Skeleton } from '@/shared/ui/skeleton';
@@ -13,6 +14,7 @@ import { toast } from '@/shared/ui/toast';
 import { PageTitleBar } from '@/widgets/page-title-bar';
 
 // 풀 문제가 없어 진입을 막을 때 띄우는 안내 (FIX-036).
+const EMPTY_LESSON_MESSAGE = '아직 등록된 레슨이 없어요.\n곧 새로운 레슨이 추가될 예정이에요.';
 const BOOKMARK_BLOCKED_MESSAGE = '아직 북마크한 문제가 없어요.';
 const INCORRECT_NOTE_BLOCKED_MESSAGE = '아직 틀린 문제가 없어요.';
 
@@ -101,7 +103,9 @@ export function UnitDetailPage({ unitId }: UnitDetailPageProps) {
               <ShortcutCard
                 link={{ to: '/learning/units/$unitId/concept-note', params: { unitId } }}
                 title="개념노트"
-                icon={<Icon name="learning-fill" className={cn(CONCEPT_ICON_CLASS, 'text-main')} />}
+                icon={
+                  <Icon icon={LearningFillIcon} className={cn(CONCEPT_ICON_CLASS, 'text-main')} />
+                }
                 className={CONCEPT_CARD_CLASS}
               />
 
@@ -113,7 +117,7 @@ export function UnitDetailPage({ unitId }: UnitDetailPageProps) {
                   blockedMessage={data.isBookmarkAccessible ? undefined : BOOKMARK_BLOCKED_MESSAGE}
                   illustration={
                     <Icon
-                      name="bookmark-fill"
+                      icon={BookmarkFillIcon}
                       className={cn(ACTION_ICON_CLASS, 'text-icon-accent')}
                     />
                   }
@@ -129,7 +133,7 @@ export function UnitDetailPage({ unitId }: UnitDetailPageProps) {
                   // 시안은 오답노트에 개념노트와 같은 글리프를 다른 색으로 쓴다.
                   illustration={
                     <Icon
-                      name="learning-fill"
+                      icon={LearningFillIcon}
                       className={cn(ACTION_ICON_CLASS, 'text-icon-accent')}
                     />
                   }
@@ -156,15 +160,7 @@ export function UnitDetailPage({ unitId }: UnitDetailPageProps) {
                   ))}
                 </ul>
               ) : (
-                <div className="w-full h-full flex items-center justify-center flex-1">
-                  <p
-                    role="status"
-                    className="text-center text-label1 text-text-4 md:text-headline1"
-                  >
-                    아직 등록된 레슨이 없어요.
-                    <br />곧 새로운 레슨이 추가될 예정이에요.
-                  </p>
-                </div>
+                <CardStatus message={EMPTY_LESSON_MESSAGE} className="w-full whitespace-pre-line" />
               )}
             </section>
           </div>
@@ -208,7 +204,10 @@ function ShortcutCard({
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="flex items-center justify-between">
             <span className={SHORTCUT_CARD_TITLE_CLASS}>{title}</span>
-            <Icon name="chevron-right" className={cn(SHORTCUT_CHEVRON_SIZE_CLASS, 'text-text-3')} />
+            <Icon
+              icon={ChevronRightIcon}
+              className={cn(SHORTCUT_CHEVRON_SIZE_CLASS, 'text-text-3')}
+            />
           </span>
           {description ? (
             <span className="text-label2 text-text-3 md:text-text-4 md:text-body1-normal">

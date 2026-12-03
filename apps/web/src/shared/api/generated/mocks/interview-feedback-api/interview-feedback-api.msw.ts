@@ -53,6 +53,7 @@ export const getGetSessionHistoryResponseMock = (
             'DATABASE',
             'OPERATING_SYSTEM',
             'NETWORK',
+            'WEB_SECURITY',
             'SERVER_COMMON',
             'WEB_COMMON',
             'AOS_COMMON',
@@ -116,6 +117,7 @@ export const getGetSessionSummaryResponseMock = (
           'DATABASE',
           'OPERATING_SYSTEM',
           'NETWORK',
+          'WEB_SECURITY',
           'SERVER_COMMON',
           'WEB_COMMON',
           'AOS_COMMON',
@@ -144,6 +146,10 @@ export const getGetSessionSummaryResponseMock = (
   weakTopics: Array.from({ length: faker.number.int({ min: 1, max: 10 }) }, (_, i) => i + 1).map(
     () => ({
       unitId: faker.number.int(),
+      unitTitle: faker.helpers.arrayElement([
+        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        undefined,
+      ]),
       topic: {
         topic: faker.helpers.arrayElement([
           'DATA_STRUCTURE',
@@ -151,6 +157,7 @@ export const getGetSessionSummaryResponseMock = (
           'DATABASE',
           'OPERATING_SYSTEM',
           'NETWORK',
+          'WEB_SECURITY',
           'SERVER_COMMON',
           'WEB_COMMON',
           'AOS_COMMON',
@@ -192,6 +199,7 @@ export const getGetSessionAnswersResponseMock = (
           'DATABASE',
           'OPERATING_SYSTEM',
           'NETWORK',
+          'WEB_SECURITY',
           'SERVER_COMMON',
           'WEB_COMMON',
           'AOS_COMMON',
@@ -253,6 +261,7 @@ export const getGetWeakTopicsResponseMock = (): InterviewTopicAccuracyResponse[]
         'DATABASE',
         'OPERATING_SYSTEM',
         'NETWORK',
+        'WEB_SECURITY',
         'SERVER_COMMON',
         'WEB_COMMON',
         'AOS_COMMON',
@@ -291,6 +300,7 @@ export const getGetDashboardResponseMock = (
           'DATABASE',
           'OPERATING_SYSTEM',
           'NETWORK',
+          'WEB_SECURITY',
           'SERVER_COMMON',
           'WEB_COMMON',
           'AOS_COMMON',
@@ -347,6 +357,7 @@ export const getGetDashboardResponseMock = (
           'DATABASE',
           'OPERATING_SYSTEM',
           'NETWORK',
+          'WEB_SECURITY',
           'SERVER_COMMON',
           'WEB_COMMON',
           'AOS_COMMON',

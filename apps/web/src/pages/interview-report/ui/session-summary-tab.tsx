@@ -27,7 +27,7 @@ export function SessionSummaryTab({ sessionId, layout, onQuestionSelect }: Sessi
     return (
       <CardRetryStatus
         sectionName="세션 종합"
-        onRetry={() => void refetch()}
+        onRetry={() => refetch()}
         className="rounded-8 bg-white py-20 md:rounded-12"
       />
     );

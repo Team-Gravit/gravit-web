@@ -25,9 +25,10 @@ function renderHeader() {
 }
 
 beforeEach(() => {
-  localStorage.setItem('accessToken', 't1');
+  localStorage.setItem('hasSession', '1');
   useAuthStore.setState({ accessToken: 't1', isRestored: true });
   server.use(http.get(USERS_URL, () => HttpResponse.json(USER)));
+  server.use(http.post('*/api/v1/auth/logout', () => new HttpResponse(null, { status: 204 })));
 });
 
 afterEach(() => {
@@ -80,6 +81,14 @@ describe('Header', () => {
     await userEvent.click(await screen.findByRole('button', { name: '로그아웃' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
-    expect(localStorage.getItem('accessToken')).toBeNull();
+    expect(localStorage.getItem('hasSession')).toBeNull();
+  });
+
+  it('isLogoOnly 이면 / 로 가는 로고만 있고 메뉴·로그아웃은 없다', async () => {
+    await renderWithProviders(() => <Header isLogoOnly />, { path: '/privacy', extraPaths: ['/'] });
+
+    expect(await screen.findByRole('link', { name: '홈으로 이동' })).toHaveAttribute('href', '/');
+    expect(screen.queryByRole('navigation', { name: '주요 메뉴' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '로그아웃' })).not.toBeInTheDocument();
   });
 });

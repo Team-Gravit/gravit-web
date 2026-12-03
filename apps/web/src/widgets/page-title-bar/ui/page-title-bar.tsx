@@ -4,7 +4,7 @@ import { Link, type LinkProps } from '@tanstack/react-router';
 
 import { cn } from '@/shared/lib/cn';
 import { useHistoryBackClick } from '@/shared/lib/use-history-back-click';
-import { Icon } from '@/shared/ui/icon';
+import { ChevronLeftIcon, CloseMdIcon, HomeIcon, Icon } from '@/shared/ui/icon';
 
 export interface PageTitleBarProps {
   title: string;
@@ -23,7 +23,7 @@ export interface PageTitleBarProps {
 }
 
 const BACK_LINK_LABEL = { back: '뒤로 가기', close: '닫기', home: '홈으로 이동' } as const;
-const BACK_LINK_ICON = { back: 'chevron-left', close: 'close-md', home: 'home' } as const;
+const BACK_LINK_ICON = { back: ChevronLeftIcon, close: CloseMdIcon, home: HomeIcon } as const;
 
 /**
  * 좁은 화면에 사용하는 고정 제목 막대.
@@ -55,7 +55,7 @@ export function PageTitleBar({
           aria-label={BACK_LINK_LABEL[backIcon]}
           className="absolute left-0 inline-flex p-3"
         >
-          <Icon name={BACK_LINK_ICON[backIcon]} className="text-text-3" />
+          <Icon icon={BACK_LINK_ICON[backIcon]} className="text-text-3" />
         </Link>
       ) : null}
       <h1 className="text-label1 text-text-2">{title}</h1>

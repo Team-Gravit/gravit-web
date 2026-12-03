@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
@@ -7,6 +7,18 @@ import { server } from '@/shared/api/mocks/server';
 import { renderWithProviders } from '@/shared/lib/testing';
 
 import { ChapterGrid } from './chapter-grid';
+
+// Radix Popover 가 위치 계산에 ResizeObserver 를 쓰는데 jsdom 에는 없다. 테스트 대상이 아니므로 no-op stub.
+beforeAll(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+});
 
 const CHAPTERS_URL = '*/api/v1/chapters';
 
@@ -57,20 +69,20 @@ describe('ChapterGrid', () => {
     expect(screen.getByText('32%')).toBeInTheDocument();
   });
 
-  it('챕터 설명을 ⓘ 의 접근 가능한 이름으로 노출한다', async () => {
+  it('ⓘ 를 누르면 챕터 설명을 보여 준다', async () => {
     server.use(http.get(CHAPTERS_URL, () => HttpResponse.json(CHAPTERS)));
     await renderGrid();
 
-    expect(
-      await screen.findByRole('img', { name: '자료구조 설명: 자료를 다루는 방법' }),
-    ).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: '자료구조 설명 보기' }));
+
+    expect(await screen.findByText('자료를 다루는 방법')).toBeInTheDocument();
   });
 
-  it('빈 배열이면 「챕터가 없습니다.」를 표시한다', async () => {
+  it('빈 배열이면 「아직 챕터가 없어요.」를 표시한다', async () => {
     server.use(http.get(CHAPTERS_URL, () => HttpResponse.json([])));
     await renderGrid();
 
-    expect(await screen.findByRole('status')).toHaveTextContent('챕터가 없습니다.');
+    expect(await screen.findByRole('status')).toHaveTextContent('아직 챕터가 없어요.');
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
@@ -92,5 +104,30 @@ describe('ChapterGrid', () => {
 
     expect(await screen.findByRole('link', { name: '자료구조 학습하기' })).toBeInTheDocument();
     expect(requests).toBe(2);
+  });
+
+  it('앞 8개 카드의 행성은 바로 요청하고 이후 카드는 지연 로딩한다', async () => {
+    const chapters = Array.from({ length: 10 }, (_, index) => ({
+      chapterSummaryResponse: { chapterId: index + 1, title: `챕터 ${index + 1}`, description: '' },
+      chapterProgressRate: 0,
+    }));
+    server.use(http.get(CHAPTERS_URL, () => HttpResponse.json(chapters)));
+    await renderGrid();
+    await screen.findByRole('link', { name: '챕터 10 학습하기' });
+
+    // 카드 배경 장식은 <picture> 안에 있어 행성과 구분한다.
+    const planets = Array.from(document.querySelectorAll('[data-slot="chapter-card"] img')).filter(
+      (img) => !img.closest('picture'),
+    );
+    expect(planets).toHaveLength(10);
+    expect(planets.map((planet) => planet.getAttribute('loading'))).toEqual([
+      ...Array<null>(8).fill(null),
+      'lazy',
+      'lazy',
+    ]);
+    for (const planet of planets) {
+      expect(planet).toHaveAttribute('decoding', 'async');
+      expect(planet).toHaveAttribute('alt', '');
+    }
   });
 });

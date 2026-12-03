@@ -31,7 +31,7 @@ export function DashboardSectionCard({
   if (isPending) {
     body = <Skeleton variant="block" aria-busy="true" className="flex-1 rounded-8" />;
   } else if (isError) {
-    body = <CardRetryStatus sectionName={title} onRetry={() => void refetch()} />;
+    body = <CardRetryStatus sectionName={title} onRetry={() => refetch()} />;
   } else if (isEmpty(dashboard)) {
     body = <CardStatus message={emptyMessage} className="whitespace-pre-line" />;
   } else {

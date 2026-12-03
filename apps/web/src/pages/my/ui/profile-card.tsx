@@ -4,12 +4,15 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { cn } from '@/shared/lib/cn';
 import { useIsWideViewport } from '@/shared/lib/use-is-wide-viewport';
 import { Button } from '@/shared/ui/button';
-import { Icon } from '@/shared/ui/icon';
+import { GradientCanvas } from '@/shared/ui/gradient-canvas';
+import { BellIcon, Icon, SettingsIcon } from '@/shared/ui/icon';
+import { SPACE_BANNER_ART } from '@/shared/ui/layout';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { ProfileAvatar, type MyPageBannerResponse } from '@/entities/user';
 import { EditProfileModal } from '@/features/user-profile-edit';
 
-import bannerImage from './assets/profile-banner.webp';
+// 1920×274 비율의 배너 그림 상자를 카드 가운데에 두고, 카드보다 좁아지지 않게 한다.
+const BANNER_ARTWORK_CLASS = 'left-1/2 right-auto aspect-1920/274 min-w-full -translate-x-1/2';
 
 interface ProfileCardProps {
   data?: MyPageBannerResponse;
@@ -53,16 +56,20 @@ export function ProfileCard({ data, isLoading = false }: ProfileCardProps) {
   return (
     <section
       aria-label="사용자 프로필 카드"
-      style={{
-        backgroundImage: `url(${bannerImage})`,
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
       // box-content: 카드 최소 높이는 그대로 두고 배너를 상태 표시줄 뒤까지 늘린다.
       className="relative box-content w-full min-h-[196px] overflow-hidden pt-(--safe-area-top) md:min-h-[204px] md:rounded-12"
     >
-      {/* 모바일: 균일한 어둠 오버레이 / 데스크톱: 우측으로 짙어지는 그라데이션 */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-black/40 md:hidden" />
+      <GradientCanvas
+        {...SPACE_BANNER_ART}
+        artworkClassName={BANNER_ARTWORK_CLASS}
+        decorationPriority="high"
+        className="absolute inset-0"
+      />
+      {/* 모바일: 순수 검정 40% 덮개(`black` 토큰은 #222124라 쓰지 않는다) / 데스크톱: 우측으로 짙어지는 그라데이션 */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-(--primitive-gray-1100)/40 md:hidden"
+      />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 hidden md:block md:bg-linear-to-r md:from-[#1d0027]/0 md:from-77% md:to-[#1d0027]/60"
@@ -123,15 +130,16 @@ function Nickname({ data, isLoading }: SlotProps) {
   if (data) {
     return <h3 className="text-heading2 text-text-1-w md:text-display1">{data.nickname}</h3>;
   }
-  if (isLoading) {
-    return (
-      <Skeleton
-        variant="text"
-        className="w-28 bg-white/20 text-heading2 md:w-60 md:text-display1"
-      />
-    );
-  }
-  return null;
+
+  return (
+    <Skeleton
+      variant="text"
+      className={cn(
+        'w-28 bg-white/20 text-heading2 md:w-60 md:text-display1',
+        !isLoading && 'invisible',
+      )}
+    />
+  );
 }
 
 /** 데스크톱 핸들(프로필 컬럼 내). 모바일에서는 카드 하단의 `MobileHandle`이 담당한다. */
@@ -141,20 +149,24 @@ function DesktopHandle({ data, isLoading }: SlotProps) {
       <p className="text-body1-normal text-semantic-info max-md:hidden">{`@${data.handle}`}</p>
     );
   }
-  if (isLoading) {
-    return <Skeleton variant="text" className="w-24 bg-white/20 text-body1-normal max-md:hidden" />;
-  }
-  return null;
+  return (
+    <Skeleton
+      variant="text"
+      className={cn('w-24 bg-white/20 text-body1-normal max-md:hidden', !isLoading && 'invisible')}
+    />
+  );
 }
 
 function MobileHandle({ data, isLoading }: SlotProps) {
   if (data) {
     return <p className="text-label2 text-semantic-info md:hidden">{`@${data.handle}`}</p>;
   }
-  if (isLoading) {
-    return <Skeleton variant="text" className="w-24 bg-white/20 text-label2 md:hidden" />;
-  }
-  return null;
+  return (
+    <Skeleton
+      variant="text"
+      className={cn('w-24 bg-white/20 text-label2 md:hidden', !isLoading && 'invisible')}
+    />
+  );
 }
 
 /** 레벨·리그·연속학습 라벨. 연속학습은 데스크톱에서만 보인다. */
@@ -168,16 +180,13 @@ function LabelRow({ data, isLoading }: SlotProps) {
       </div>
     );
   }
-  if (isLoading) {
-    return (
-      <div className="flex items-center gap-1 md:gap-2">
-        <CardLabelSkeleton className="w-12 md:w-20" />
-        <CardLabelSkeleton className="w-16 md:w-24" />
-        <CardLabelSkeleton className="w-28 max-md:hidden" />
-      </div>
-    );
-  }
-  return null;
+  return (
+    <div className={cn('flex items-center gap-1 md:gap-2', !isLoading && 'invisible')}>
+      <CardLabelSkeleton className="w-12 md:w-20" />
+      <CardLabelSkeleton className="w-16 md:w-24" />
+      <CardLabelSkeleton className="w-28 max-md:hidden" />
+    </div>
+  );
 }
 
 /**
@@ -193,17 +202,17 @@ function ProfileActions({ onEdit }: { onEdit: () => void }) {
           프로필 편집
         </Button>
         <Link to="/settings" aria-label="설정" className="flex items-center">
-          <Icon name="settings" size={32} />
+          <Icon icon={SettingsIcon} size={32} />
         </Link>
       </div>
 
       {/* 모바일: 알림 + 설정 */}
       <div className="flex items-center gap-4 text-text-1-w md:hidden">
         <Link to="/notifications" aria-label="알림" className="flex items-center">
-          <Icon name="bell" size={24} />
+          <Icon icon={BellIcon} size={24} />
         </Link>
         <Link to="/settings" aria-label="설정" className="flex items-center">
-          <Icon name="settings" size={24} />
+          <Icon icon={SettingsIcon} size={24} />
         </Link>
       </div>
     </>

@@ -85,9 +85,7 @@ function HistoryList({ page, sort, onPageChange, isWide }: HistoryListProps) {
     );
   }
   if (isError) {
-    return (
-      <CardRetryStatus sectionName="응시 이력" onRetry={() => void refetch()} className="py-20" />
-    );
+    return <CardRetryStatus sectionName="응시 이력" onRetry={() => refetch()} className="py-20" />;
   }
   if (historyPage.contents.length === 0) {
     return (

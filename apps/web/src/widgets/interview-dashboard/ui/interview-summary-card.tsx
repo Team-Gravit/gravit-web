@@ -23,7 +23,7 @@ export function InterviewSummaryCard({ layout, className }: InterviewSummaryCard
 
   let body: ReactNode;
   if (isError) {
-    body = <CardRetryStatus sectionName="면접 기록" onRetry={() => void refetch()} />;
+    body = <CardRetryStatus sectionName="면접 기록" onRetry={() => refetch()} />;
   } else {
     const placeholder = <Skeleton className="w-6" />;
     const sessionCount = isPending ? placeholder : dashboard.completedSessionCount;
