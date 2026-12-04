@@ -289,6 +289,9 @@ export default function WebviewPage() {
         // iOS 는 링크를 길게 누르면 웹 페이지 미리보기를 띄운다. 앱 화면이 웹페이지처럼 보이므로 끈다.
         // 웹도 앱에서는 길게 누르기 메뉴를 끈다 (apps/web `base.css`의 `data-native-app`).
         allowsLinkPreview={false}
+        // AI 면접이 WebView 안에서 getUserMedia 로 마이크를 잡는다. iOS WKWebView 는 이 값이 없으면
+        // 웹의 미디어 권한 요청을 자동 거부한다. 실제 마이크 사용 허용 팝업은 OS 가 따로 띄운다.
+        mediaCapturePermissionGrantType="grant"
         javaScriptEnabled
         domStorageEnabled
         thirdPartyCookiesEnabled
