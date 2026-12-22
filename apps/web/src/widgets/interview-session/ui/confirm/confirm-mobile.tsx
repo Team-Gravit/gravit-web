@@ -25,8 +25,8 @@ export function ConfirmMobile({ items, isPending, onSubmit }: ConfirmLayoutProps
 
   return (
     <div className="flex h-svh flex-col bg-bg-2">
-      <header className=" relative flex h-12 shrink-0 items-center justify-center border-b border-divider-1 bg-bg-0">
-        <div className="absolute top-0 left-0">
+      <header className="relative box-content flex h-12 shrink-0 items-center justify-center border-b border-divider-1 bg-bg-0 pt-(--safe-area-top)">
+        <div className="absolute top-(--safe-area-top) left-0">
           <InterviewAbandonButton />
         </div>
         <p className="text-label1 text-text-2">답변 확인 및 수정</p>
@@ -50,7 +50,7 @@ export function ConfirmMobile({ items, isPending, onSubmit }: ConfirmLayoutProps
         ))}
       </div>
 
-      <div className="shrink-0 p-4">
+      <div className="shrink-0 px-4 pt-4 pb-safe-4">
         <Button size="cta" className="w-full" isLoading={isPending} onClick={onSubmit}>
           제출하기
         </Button>

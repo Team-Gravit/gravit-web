@@ -4,6 +4,9 @@ import { AudioPlayerProvider } from '@/shared/ui/audio-player';
 
 export const Route = createFileRoute('/_authenticated/_focus/interview')({
   component: RouteComponent,
+  staticData: {
+    swipeBack: false,
+  },
 });
 
 function RouteComponent() {

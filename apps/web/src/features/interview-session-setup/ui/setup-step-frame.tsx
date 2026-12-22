@@ -39,7 +39,7 @@ export function SetupStepFrame({
       {/*
         스크롤한 본문이 헤더 뒤로 비치지 않도록 페이지 배경 위에 시안의 반투명 흰색을 겹친다.
       */}
-      <header className="sticky top-0 z-10 flex h-12 shrink-0 items-center border-b border-divider-1 bg-bg-0 px-3 md:h-18 md:bg-bg-2 md:bg-linear-to-r md:from-white/20 md:to-white/20 md:px-7">
+      <header className="sticky top-0 z-10 box-content flex h-12 shrink-0 items-center border-b border-divider-1 bg-bg-0 px-3 pt-(--safe-area-top) md:h-18 md:bg-bg-2 md:bg-linear-to-r md:from-white/20 md:to-white/20 md:px-7">
         <IconButton
           icon={HomeIcon}
           aria-label="AI면접 홈으로 이동"
@@ -87,7 +87,7 @@ export function SetupStepFrame({
         </div>
 
         {/* 짧은 본문에서는 화면 바닥에, 긴 본문에서는 스크롤 중에도 하단에 표시한다. */}
-        <footer className="sticky bottom-0 flex w-full gap-3 bg-bg-2 px-4 py-5 md:max-w-300 md:justify-end md:px-0 md:pt-3 md:pb-10">
+        <footer className="sticky bottom-0 flex w-full gap-3 bg-bg-2 px-4 pt-5 pb-safe-5 md:max-w-300 md:justify-end md:px-0 md:pt-3 md:pb-10">
           {footer}
         </footer>
       </main>

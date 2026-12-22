@@ -13,5 +13,8 @@ export const Route = createFileRoute('/_authenticated/_focus/interview/sessions/
 
     return { sessionId };
   },
+  staticData: {
+    swipeBack: false,
+  },
   component: () => <InterviewSessionPage />,
 });

@@ -72,7 +72,7 @@ export function InterviewSession({ sessionId, onComplete }: InterviewSessionProp
 
   return (
     <main className="flex flex-col items-center justify-between bg-bg-2 h-svh ">
-      <header className="md:px-8 md:pt-7 w-full h-12 md:h-auto flex items-center justify-between bg-bg-0 md:bg-transparent border-b border-divider-1 md:border-0">
+      <header className="md:px-8 md:pt-7 box-content md:box-border w-full h-12 md:h-auto flex items-center justify-between bg-bg-0 pt-(--safe-area-top) md:bg-transparent border-b border-divider-1 md:border-0">
         <InterviewAbandonButton />
       </header>
       <QuestionStage

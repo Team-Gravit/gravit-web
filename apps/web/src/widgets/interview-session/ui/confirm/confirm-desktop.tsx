@@ -26,7 +26,7 @@ export function ConfirmDesktop({ items, isPending, onSubmit }: ConfirmLayoutProp
 
   return (
     <div className="flex h-svh flex-col bg-bg-2">
-      <header className="flex h-[72px] shrink-0 items-center border-b border-divider-1 bg-bg-0 px-5">
+      <header className="box-content flex h-[72px] shrink-0 items-center border-b border-divider-1 bg-bg-0 px-5 pt-(--safe-area-top)">
         <InterviewAbandonButton />
       </header>
 

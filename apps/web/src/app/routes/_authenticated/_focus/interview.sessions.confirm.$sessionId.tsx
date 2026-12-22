@@ -14,6 +14,9 @@ export const Route = createFileRoute(
 
     return { sessionId };
   },
+  staticData: {
+    swipeBack: false,
+  },
   component: ConfirmRoute,
 });
 
