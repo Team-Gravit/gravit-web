@@ -17,6 +17,14 @@ export interface BridgeContracts {
     request: { provider: 'google' | 'kakao' | 'naver' | 'apple' };
     result: { tokenType: 'idToken' | 'accessToken' | 'authorizationCode'; token: string };
   };
+  /**
+   * 앱 설정 화면을 연다. iOS는 한 번 거부한 권한(마이크 등)을 다시 묻지 못하므로
+   * 사용자가 설정에서 직접 켜도록 유도할 때 쓴다.
+   */
+  OPEN_SETTINGS: {
+    request: Record<string, never>;
+    result: Record<string, never>;
+  };
 }
 
 export type BridgeRequestType = keyof BridgeContracts;
