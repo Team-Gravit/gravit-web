@@ -44,7 +44,7 @@ describe('Header', () => {
       within(nav)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href')),
-    ).toEqual(['/main', '/learning', '/league', '/my', '/interview']);
+    ).toEqual(['/main', '/learning', '/interview', '/league', '/my']);
     expect(screen.getByRole('img', { name: 'Gravit' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '로그아웃' })).toBeInTheDocument();
   });

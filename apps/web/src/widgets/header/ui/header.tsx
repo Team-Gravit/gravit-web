@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 
-import { HEADER_NAV_ITEMS } from '@/shared/config';
+import { NAV_ITEMS } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
 import { GravitLogo } from '@/shared/ui/logo';
 import { ProfileAvatar, useUser } from '@/entities/user';
@@ -64,7 +64,7 @@ export function Header({ variant = 'solid', notificationSlot, isLogoOnly = false
             <nav aria-label="주요 메뉴">
               {/* 넓은 화면에서는 남은 폭으로 메뉴 간격을 늘리고, 좁은 화면에서는 gap을 최소 간격으로 쓴다. */}
               <ul className="flex items-center justify-between gap-6 text-heading2">
-                {HEADER_NAV_ITEMS.map((item) => (
+                {NAV_ITEMS.map((item) => (
                   // 메뉴 이름은 한 줄로 유지한다. 폭이 부족해도 한글이 글자 단위로 끊기지 않게 한다.
                   <li key={item.to} className="whitespace-nowrap">
                     {/* Link가 현재 경로에 자동으로 붙이는 aria-current 속성으로 활성 상태를 표시한다. */}
