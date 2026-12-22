@@ -94,7 +94,11 @@ export function AudioPlayerProvider({ children }: AudioPlayerProviderProps) {
       audio.src = src;
     }
     audio.currentTime = 0;
-    return audio.play();
+    return audio.play().catch(() => {
+      // 리로드 등으로 사용자 제스처가 없어 iOS가 autoplay를 막으면(NotAllowedError) 질문 음성을
+      // 건너뛰고 '종료'로 간주한다. 'ended' 구독자(answer-ready 게이트)가 열려 답변을 진행할 수 있다.
+      audio.dispatchEvent(new Event('ended'));
+    });
   };
 
   const stop = () => {
