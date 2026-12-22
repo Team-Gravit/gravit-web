@@ -9,6 +9,13 @@ import bannerWide from './assets/banner-wide.webp';
 // 세션 문항 수는 #298에서 확정할 예정이다.
 const INTERVIEW_QUESTION_COUNT = 5;
 
+/**
+ * 당겨서 새로고침할 때 배너 위로 드러나는 여백을 배너 상단과 잇는 가로 그라데이션.
+ * banner-narrow.webp 상단 줄을 샘플링했다 (좌 #1b0b62 → 중 #29107f → 우 #4f21a5).
+ */
+export const INTERVIEW_BANNER_TOP_BACKGROUND =
+  'linear-gradient(90deg, #1b0b62 0%, #29107f 50%, #4f21a5 100%)';
+
 export interface InterviewBannerProps {
   layout: 'wide' | 'narrow';
   className?: string;
@@ -23,7 +30,9 @@ export function InterviewBanner({ layout, className }: InterviewBannerProps) {
       data-layout={layout}
       className={cn(
         'relative isolate flex flex-col justify-center overflow-hidden',
-        isWide ? 'h-100.75 gap-8 rounded-12 p-8' : 'h-50.5 gap-4 px-4 py-6',
+        isWide
+          ? 'h-100.75 gap-8 rounded-12 p-8'
+          : 'box-content h-50.5 gap-4 px-4 md:py-6 pt-(--safe-area-top)',
         className,
       )}
     >
