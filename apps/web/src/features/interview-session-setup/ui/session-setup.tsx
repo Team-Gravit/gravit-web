@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useShallow } from 'zustand/react/shallow';
 
+import { isNativeApp, requestNative } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
 
 import { useCreateInterviewSession } from '../api/use-create-interview-session';
@@ -145,19 +146,6 @@ function SetupStepBody({ step }: { step: SessionSetupStep }) {
   }
 }
 
-/**
- * 프롬프트 없이 현재 마이크 권한이 'granted' 인지 조회한다.
- * permissions.query 미지원 브라우저는 false 로 보고 안내 모달로 유도한다.
- */
-async function isMicrophoneGranted(): Promise<boolean> {
-  try {
-    const result = await navigator.permissions.query({ name: 'microphone' });
-    return result.state === 'granted';
-  } catch {
-    return false;
-  }
-}
-
 function StartSessionButton({ onCreated }: { onCreated: (sessionId: number) => Promise<void> }) {
   // 새 요청 객체를 selector에서 반환하면 구독값이 매번 달라진다. 초안을 얕게 구독한 뒤 요청을 만든다.
   const draft = useSessionSetupStore(
@@ -181,11 +169,20 @@ function StartSessionButton({ onCreated }: { onCreated: (sessionId: number) => P
     // 오디오 언락은 제스처 안에서 가장 먼저 동기로 처리한다.
     unlock();
 
-    // 음성 모드면 마이크 권한이 허용돼 있는지 먼저 확인한다.
-    // 허용돼 있지 않으면 안내 모달을 띄우고 세션을 생성하지 않는다.
-    if (draft.inputType === 'VOICE' && !(await isMicrophoneGranted())) {
-      setIsMicModalOpen(true);
-      return;
+    // 음성 모드면 마이크 권한을 실제로 요청해 확인한다. iOS WebKit은 permissions.query로
+    // 권한 상태를 신뢰성 있게 알려주지 않아(허용돼 있어도 'prompt'로 보고), 같은 사용자 제스처
+    // 안에서 getUserMedia를 직접 호출한다. 허용돼 있으면 팝업 없이 즉시 성공하고, 미설정이면
+    // OS 권한 창이 뜨며, 거부돼 있으면 NotAllowedError로 즉시 실패한다.
+    if (draft.inputType === 'VOICE') {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      } catch {
+        // 거부(NotAllowedError)뿐 아니라 장치 없음·보안 컨텍스트 밖 등도 음성 면접을 할 수 없으므로
+        // 안내 모달로 유도한다. 모달에서 설정 이동(iOS)·닫기(데스크톱)를 처리한다.
+        setIsMicModalOpen(true);
+        return;
+      }
     }
 
     if (request) {
@@ -193,18 +190,17 @@ function StartSessionButton({ onCreated }: { onCreated: (sessionId: number) => P
     }
   }
 
+  // 모달의 '권한 확인하기'. 이 모달은 권한이 없을 때만 떠서, 앱이면 설정으로 보내 직접 켜게 하고
+  // 데스크톱은 재요청이 불가하므로 닫기만 한다. iOS는 거부한 권한을 다시 묻지 못한다.
   async function handleConfirmMic() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((track) => track.stop());
-      setIsMicModalOpen(false);
-
-      if (request) {
-        mutate({ data: request });
+    if (isNativeApp()) {
+      try {
+        await requestNative('OPEN_SETTINGS', {});
+      } catch {
+        // 전송 실패는 조용히 무시하고 모달만 닫는다.
       }
-    } catch {
-      setIsMicModalOpen(false);
     }
+    setIsMicModalOpen(false);
   }
 
   return (

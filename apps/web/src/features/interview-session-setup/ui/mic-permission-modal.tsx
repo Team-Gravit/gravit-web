@@ -6,7 +6,7 @@ interface MicPermissionModalProps {
   onOpenChange: (open: boolean) => void;
   /** '홈으로 가기' — 메인으로 이동한다. */
   onGoHome: () => void;
-  /** '권한 확인하기' — 웹에서는 지금 할 일이 없어 모달만 닫는다. */
+  /** '권한 확인하기' — getUserMedia를 호출한다. 거부 상태면 호출부가 설정으로 이동시킨다. */
   onConfirm: () => void;
 }
 
@@ -18,11 +18,7 @@ export function MicPermissionModal({
   onConfirm,
 }: MicPermissionModalProps) {
   return (
-    <Modal
-      open={open}
-      onOpenChange={onOpenChange}
-      className="max-w-[470px] p-4 pt-6 md:px-8 md:py-7"
-    >
+    <Modal open={open} onOpenChange={onOpenChange} className="max-w-117.5 p-4 pt-6 md:px-8 md:py-7">
       <div className="flex flex-col items-center gap-7">
         <div className="flex flex-col items-center gap-2 text-center">
           <ModalTitle className="text-headline1 md:text-heading1 text-text-1">

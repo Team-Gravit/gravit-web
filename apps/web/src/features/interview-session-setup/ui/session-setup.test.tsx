@@ -1,8 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { HttpResponse, http } from 'msw';
 
+import {
+  installNativeBridgeStub,
+  uninstallNativeBridgeStub,
+  type NativeBridgeStub,
+} from '@/shared/api/mocks/native-bridge';
 import { server } from '@/shared/api/mocks/server';
 import { renderWithProviders } from '@/shared/lib/testing';
 import { AudioPlayerProvider } from '@/shared/ui/audio-player';
@@ -262,5 +267,94 @@ describe('SessionSetup', () => {
     );
     expect(onCreated).not.toHaveBeenCalled();
     expect(useSessionSetupStore.getState().topics).toEqual(['ALGORITHM']);
+  });
+
+  describe('음성 모드 마이크 권한', () => {
+    function fillVoiceDraft() {
+      const state = useSessionSetupStore.getState();
+      state.selectInputType('VOICE');
+      state.selectMode('COMMON_CS');
+      state.toggleTopic('ALGORITHM');
+      state.selectDifficulty('NORMAL');
+    }
+
+    /** getUserMedia를 지정한 동작으로 스텁한다. 되돌리기는 각 테스트의 mockRestore가 맡는다. */
+    function stubGetUserMedia(impl: () => Promise<MediaStream>) {
+      const getUserMedia = vi.fn(impl);
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: { getUserMedia },
+      });
+      return getUserMedia;
+    }
+
+    const originalMediaDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+
+    afterEach(() => {
+      if (originalMediaDevices) {
+        Object.defineProperty(navigator, 'mediaDevices', originalMediaDevices);
+      } else {
+        delete (navigator as { mediaDevices?: unknown }).mediaDevices;
+      }
+    });
+
+    it('마이크 권한이 허용돼 있으면 모달 없이 세션을 생성한다', async () => {
+      const track = { stop: vi.fn() };
+      stubGetUserMedia(async () => ({ getTracks: () => [track] }) as unknown as MediaStream);
+      const onCreated = vi.fn(() => new Promise<void>(() => {}));
+      server.use(http.post(CREATE_URL, () => HttpResponse.json({ sessionId: 7 }, { status: 201 })));
+      fillVoiceDraft();
+      await renderSessionSetup({ step: 'confirm', onCreated });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+
+      await waitFor(() => expect(onCreated).toHaveBeenCalledWith(7));
+      expect(screen.queryByText('마이크 권한이 필요해요')).not.toBeInTheDocument();
+      expect(track.stop).toHaveBeenCalled();
+    });
+
+    it('마이크 권한이 거부되면 세션을 만들지 않고 안내 모달을 띄운다', async () => {
+      stubGetUserMedia(async () => {
+        throw new DOMException('denied', 'NotAllowedError');
+      });
+      const onCreated = vi.fn(async () => {});
+      fillVoiceDraft();
+      await renderSessionSetup({ step: 'confirm', onCreated });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+
+      expect(await screen.findByText('마이크 권한이 필요해요')).toBeInTheDocument();
+      expect(onCreated).not.toHaveBeenCalled();
+    });
+
+    it('앱에서 안내 모달의 「권한 확인하기」를 누르면 네이티브에 설정 열기를 요청한다', async () => {
+      const bridge: NativeBridgeStub = installNativeBridgeStub();
+      stubGetUserMedia(async () => {
+        throw new DOMException('denied', 'NotAllowedError');
+      });
+      fillVoiceDraft();
+      await renderSessionSetup({ step: 'confirm' });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+      await userEvent.click(await screen.findByRole('button', { name: '권한 확인하기' }));
+
+      await waitFor(() => expect(bridge.readLastRequest().type).toBe('OPEN_SETTINGS'));
+      uninstallNativeBridgeStub();
+    });
+
+    it('데스크톱(브라우저)에서 「권한 확인하기」를 누르면 네이티브 요청 없이 모달만 닫는다', async () => {
+      stubGetUserMedia(async () => {
+        throw new DOMException('denied', 'NotAllowedError');
+      });
+      fillVoiceDraft();
+      await renderSessionSetup({ step: 'confirm' });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+      await userEvent.click(await screen.findByRole('button', { name: '권한 확인하기' }));
+
+      await waitFor(() =>
+        expect(screen.queryByText('마이크 권한이 필요해요')).not.toBeInTheDocument(),
+      );
+    });
   });
 });
