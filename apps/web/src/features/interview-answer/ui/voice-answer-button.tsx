@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 
 import {
+  isAbandonedSessionError,
+  isSubmittedSessionError,
   MAX_RECORDING_MS,
   MIN_RECORDING_MS,
   useInterviewSessionStore,
@@ -34,7 +36,17 @@ export function VoiceAnswerButton() {
           return;
         }
 
-        submit.mutate(blob, { onSuccess: goNext });
+        submit.mutate(blob, {
+          onSuccess: goNext,
+          // 세션 취소(4025)·이미 제출(4026)은 훅의 onError가 화면을 전환하므로 넘어가지 않는다.
+          // 그 외 제출 실패(업로드·STT 오류 등)는 사용자를 막지 않고 조용히 다음 문항으로 넘긴다.
+          onError: (error) => {
+            if (isAbandonedSessionError(error) || isSubmittedSessionError(error)) {
+              return;
+            }
+            goNext();
+          },
+        });
       },
       onStart: startAnswering,
     });
