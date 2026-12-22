@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { useBlocker } from '@tanstack/react-router';
 
+import { useAppHidden } from '@/shared/lib/use-app-hidden';
 import { INTERVIEW_QUESTION_COUNT, useInterviewSessionStore } from '@/entities/interview-session';
 import { InterviewAbandonModal, useAbandonInterview } from '@/features/interview-abandon';
 
@@ -24,6 +25,7 @@ export function InterviewSessionBlocker({ isInProgress }: InterviewSessionBlocke
   const requestLeave = useInterviewSessionStore((s) => s.requestLeave);
   const cancelLeave = useInterviewSessionStore((s) => s.cancelLeave);
   const setIsPaused = useInterviewSessionStore((s) => s.setIsPaused);
+  const isAppHidden = useAppHidden();
   const { abandon, isPending } = useAbandonInterview();
 
   useBlocker({
@@ -36,10 +38,11 @@ export function InterviewSessionBlocker({ isInProgress }: InterviewSessionBlocke
     },
   });
 
-  // 모달이 떠 있는 동안 세션 미디어(영상·오디오·녹음)를 멈춘다. 이 컴포넌트가 isPaused의 단독 writer다.
+  // 나가기 모달이 떠 있거나 앱이 백그라운드로 가면 세션 미디어(영상·오디오·녹음)를 멈춘다.
+  // 두 중단 요인을 OR로 합쳐 한 곳에서만 isPaused를 쓴다(단독 writer 유지). 복귀·모달 닫힘 시 재개한다.
   useEffect(() => {
-    setIsPaused(isLeaveRequested);
-  }, [isLeaveRequested, setIsPaused]);
+    setIsPaused(isLeaveRequested || isAppHidden);
+  }, [isLeaveRequested, isAppHidden, setIsPaused]);
 
   const handleConfirm = () => {
     // 명시적 이탈이므로 중단 API를 보낸다. 모달·일시정지는 abandon 이 /interview 로 이동하며
