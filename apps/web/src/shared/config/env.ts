@@ -16,6 +16,11 @@ export function getAppleClientId(): string {
   return import.meta.env.VITE_APPLE_CLIENT_ID ?? '';
 }
 
+/** GA4 측정 ID를 읽는다. 설정하지 않았으면 빈 문자열이고, 이때 GA는 켜지지 않는다. */
+export function getGaMeasurementId(): string {
+  return import.meta.env.VITE_GA_MEASUREMENT_ID ?? '';
+}
+
 /**
  * API 요청의 baseURL을 읽는다.
  *

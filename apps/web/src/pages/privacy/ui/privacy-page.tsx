@@ -19,6 +19,7 @@ const ENTRUSTED_COMPANIES: [string, string][] = [
   ['카카오, 네이버, Google, Apple', '소셜 로그인 인증'],
   ['Google (Gmail)', '회원 탈퇴 인증 메일 발송'],
   ['Google (Firebase Cloud Messaging)', '푸시 알림 발송'],
+  ['Google (Google 애널리틱스)', '서비스 이용 통계 분석'],
   ['OpenAI', '면접 답변 채점, 답변 음성의 텍스트 변환'],
   ['Amazon Web Services (서울 리전)', '면접 질문·답변 음성 파일 저장'],
 ];
@@ -129,6 +130,27 @@ export function PrivacyPage() {
             </p>
           </DocumentNote>
         </DocumentSubsection>
+
+        <DocumentSubsection title="이용 통계 (Google 애널리틱스)">
+          <DocumentList
+            items={[
+              '방문한 화면과 화면 이동, 스크롤 같은 이용 행동',
+              '기기와 브라우저 정보(운영체제, 브라우저 종류, 화면 크기, 언어), 웹·앱 구분',
+              '접속 IP로 추정한 대략적인 지역(국가, 도시)',
+              '브라우저 쿠키나 앱 저장소에 저장되는 임의의 방문자 식별자',
+            ]}
+          />
+          <DocumentNote>
+            <p>
+              회원 번호, 이메일, 닉네임은 보내지 않습니다. 화면 주소에 포함된 학습 번호, 인증 코드
+              같은 값도 빼고 화면 종류만 보냅니다.
+            </p>
+            <p>
+              웹에서는 브라우저 설정에서 쿠키를 차단하거나 삭제해 수집을 거부할 수 있습니다. 쿠키를
+              차단해도 서비스 이용에는 제한이 없습니다.
+            </p>
+          </DocumentNote>
+        </DocumentSubsection>
       </DocumentSection>
 
       <DocumentSection number={2} title="이용 목적">
@@ -143,6 +165,7 @@ export function PrivacyPage() {
             '푸시 알림 발송',
             '회원 탈퇴 인증 메일 발송',
             '문의 응대와 문제 신고 확인',
+            '서비스 이용 통계 분석과 화면 개선',
             '서비스 운영, 오류 개선, 부정 이용 방지',
           ]}
         />
@@ -173,6 +196,7 @@ export function PrivacyPage() {
               '일별 이용 기록: 회원 번호와 날짜만 남으며 운영 통계에 사용합니다. 계정이 삭제되어 개인을 알아볼 수 없습니다.',
               '서비스 이용 기록: 서버 파일은 7일, 로그 저장소는 180일 동안 보관한 뒤 삭제합니다.',
               'OpenAI에 전송된 면접 답변 음성 사본: OpenAI가 최대 30일 동안 보관한 뒤 삭제하며, 서비스가 직접 삭제할 수 없습니다.',
+              'Google 애널리틱스 이용 통계: 계정과 연결되지 않아 탈퇴와 별개로, 수집일로부터 2개월이 지나면 Google이 삭제합니다.',
             ]}
           />
         </DocumentNote>
@@ -214,10 +238,18 @@ export function PrivacyPage() {
             { label: '이전 국가', value: '미국 등 Google 데이터센터 소재 국가' },
             {
               label: '이전 항목',
-              value: '이메일 주소와 탈퇴 인증 링크(메일 발송), 푸시 토큰과 알림 내용(푸시 알림)',
+              value:
+                '이메일 주소와 탈퇴 인증 링크(메일 발송), 푸시 토큰과 알림 내용(푸시 알림), 이용 행동과 기기 정보, 방문자 식별자(이용 통계)',
             },
-            { label: '이전 목적', value: '회원 탈퇴 인증 메일 발송, 푸시 알림 발송' },
-            { label: '보유 기간', value: '목적 달성 후 Google의 보관 정책에 따라 삭제' },
+            {
+              label: '이전 목적',
+              value: '회원 탈퇴 인증 메일 발송, 푸시 알림 발송, 서비스 이용 통계 분석',
+            },
+            {
+              label: '보유 기간',
+              value:
+                '목적 달성 후 Google의 보관 정책에 따라 삭제. 이용 통계는 수집일로부터 2개월 뒤 삭제',
+            },
             { label: '연락처', value: <ExternalLink href="https://policies.google.com/privacy" /> },
           ]}
         />
@@ -238,7 +270,8 @@ export function PrivacyPage() {
           <p>
             국외 이전을 원하지 않으면 면접 기능을 이용하지 않거나 기기 설정에서 알림을 끌 수
             있습니다. 이 경우 해당 기능을 이용할 수 없습니다. 탈퇴 인증 메일은 탈퇴 절차에
-            필요하므로, 원하지 않으면 아래 이메일로 탈퇴를 요청할 수 있습니다.
+            필요하므로, 원하지 않으면 아래 이메일로 탈퇴를 요청할 수 있습니다. 이용 통계는 웹에서
+            쿠키를 차단해 거부할 수 있습니다.
           </p>
         </DocumentNote>
       </DocumentSection>

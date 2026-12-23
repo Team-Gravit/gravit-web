@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';
 
+import { startGoogleAnalytics } from '@/app/analytics/google-analytics';
 import { AuthProvider } from '@/app/auth/auth-provider';
 import { connectNativeForegroundToFocus } from '@/app/query/native-foreground-focus';
 import { QueryProvider } from '@/app/query/query-provider';
@@ -11,6 +12,7 @@ import { markNativeApp } from '@/app/viewport/native-app-marker';
 import { lockNativeAppZoom } from '@/app/viewport/native-app-zoom';
 import { syncNativeStatusBarStyle } from '@/app/viewport/native-status-bar';
 import { syncNativeSwipeBack } from '@/app/viewport/native-swipe-back';
+import { getGaMeasurementId } from '@/shared/config';
 import { Toaster } from '@/shared/ui/toast';
 import '@/app/styles/index.css';
 
@@ -20,6 +22,7 @@ syncNativeStatusBarStyle(router);
 syncNativeSwipeBack(router);
 syncBrowserTopColor(router, document);
 connectNativeForegroundToFocus();
+startGoogleAnalytics(router, getGaMeasurementId());
 
 const rootElement = document.getElementById('app');
 
