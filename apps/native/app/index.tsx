@@ -10,6 +10,7 @@ import { isAllowedBridgeOrigin, NATIVE_USER_AGENT_MARKER } from '@repo/bridge-pr
 import { createBridge } from '../bridge/create-bridge';
 import { APP_VERSION, handleAppInfo } from '../bridge/handlers/app-info';
 import { handleAuthLogin } from '../bridge/handlers/auth-login';
+import { handleOpenSettings } from '../bridge/handlers/open-settings';
 import {
   classifyWebLoadError,
   WebLoadErrorScreen,
@@ -127,7 +128,11 @@ let webView: WebView | null = null;
 // 웹의 요청을 핸들러로 보내고 응답을 되돌려 준다. 봉투가 아닌 메시지(주입 스크립트의
 // 에러 리포트)는 기존 콘솔 로그 경로로 남긴다.
 const bridge = createBridge({
-  handlers: { APP_INFO: handleAppInfo, AUTH_LOGIN: handleAuthLogin },
+  handlers: {
+    APP_INFO: handleAppInfo,
+    AUTH_LOGIN: handleAuthLogin,
+    OPEN_SETTINGS: handleOpenSettings,
+  },
   allowedUrl: WEB_URL,
   postMessage: (json) => webView?.postMessage(json),
   onUnhandled: (raw) => console.log('[WebView] browser event', raw),
@@ -267,6 +272,7 @@ export default function WebviewPage() {
         }}
         style={styles.container}
         source={{ uri: webUri }}
+        allowsInlineMediaPlayback={true}
         onShouldStartLoadWithRequest={handleShouldStartLoad}
         onScroll={handleScroll}
         // 기본 UA 뒤에 덧붙인다. `userAgent`로 통째로 바꾸면 WebKit 정보가 사라져 네이버·구글 로그인이
@@ -289,6 +295,9 @@ export default function WebviewPage() {
         // iOS 는 링크를 길게 누르면 웹 페이지 미리보기를 띄운다. 앱 화면이 웹페이지처럼 보이므로 끈다.
         // 웹도 앱에서는 길게 누르기 메뉴를 끈다 (apps/web `base.css`의 `data-native-app`).
         allowsLinkPreview={false}
+        // AI 면접이 WebView 안에서 getUserMedia 로 마이크를 잡는다. iOS WKWebView 는 이 값이 없으면
+        // 웹의 미디어 권한 요청을 자동 거부한다. 실제 마이크 사용 허용 팝업은 OS 가 따로 띄운다.
+        mediaCapturePermissionGrantType="grant"
         javaScriptEnabled
         domStorageEnabled
         thirdPartyCookiesEnabled

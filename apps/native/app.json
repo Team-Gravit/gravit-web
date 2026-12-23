@@ -22,7 +22,8 @@
         "com.apple.developer.applesignin": ["Default"]
       },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "답변 녹음을 위해 마이크 권한을 허용해 주세요."
       }
     },
     "android": {
@@ -30,7 +31,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#AAAAAA"
       },
-      "package": "kr.inuappcenter.gravit"
+      "package": "kr.inuappcenter.gravit",
+      "permissions": ["android.permission.RECORD_AUDIO"]
     },
     "web": {
       "favicon": "./assets/favicon.png",
