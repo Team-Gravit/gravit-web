@@ -118,6 +118,7 @@ describe('PrivacyPage', () => {
       '카카오, 네이버, Google, Apple',
       'OpenAI',
       'Amazon Web Services (서울 리전)',
+      'Google (Google 애널리틱스)',
     ]) {
       expect(table).toHaveTextContent(company);
     }
