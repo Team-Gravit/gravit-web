@@ -12,7 +12,7 @@ import { Footer } from '@/widgets/footer';
 import { Header } from '@/widgets/header';
 import { PageTitleBar } from '@/widgets/page-title-bar';
 
-const EFFECTIVE_DATE = '2026년 11월 13일';
+const EFFECTIVE_DATE = '2026년 12월 23일';
 const PRIVACY_CONTACT_EMAIL = 'gravitfrontend@gmail.com';
 
 const ENTRUSTED_COMPANIES: [string, string][] = [
