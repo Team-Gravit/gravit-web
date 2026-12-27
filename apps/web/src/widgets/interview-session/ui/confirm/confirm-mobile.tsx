@@ -74,11 +74,11 @@ function AnswerAccordion({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="flex cursor-pointer items-center justify-between outline-none"
+        className="flex cursor-pointer items-center justify-between rounded-4 outline-none focus-visible:ring-3 focus-visible:ring-purple-200"
       >
         <ConfirmAnswerChip order={item.displayOrder} />
         <span className="text-caption1 flex items-center gap-1 text-text-4">
-          펼쳐서 보기
+          {open ? '접기' : '펼쳐서 보기'}
           <Icon icon={open ? ChevronUpIcon : ChevronDownIcon} className="size-6" />
         </span>
       </button>

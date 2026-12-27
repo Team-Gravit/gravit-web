@@ -17,6 +17,7 @@ export function ConfirmAnswerField({ order, status, className }: ConfirmAnswerFi
 
   return (
     <textarea
+      aria-label={`답변 ${order}`}
       value={content}
       onChange={(event) => setAnswerContent(order, event.target.value)}
       placeholder={
@@ -24,7 +25,8 @@ export function ConfirmAnswerField({ order, status, className }: ConfirmAnswerFi
       }
       className={cn(
         'text-body2-normal md:text-heading1 w-full resize-none bg-transparent text-text-1 flex-1',
-        'outline-none placeholder:text-text-4',
+        'rounded-4 outline-1 outline-offset-2 outline-transparent focus-visible:outline-main-1',
+        'placeholder:text-text-4',
         className,
       )}
     />
