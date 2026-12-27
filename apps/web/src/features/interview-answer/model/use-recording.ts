@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { MAX_RECORDING_MS } from '@/entities/interview-session';
 
@@ -27,9 +27,30 @@ export function useRecording({ onStop, onStart }: UseRecordingProps) {
   };
   // getUserMedia await 틈의 중복 start(자동녹음 + 버튼 클릭 등)를 막는 동기 가드.
   const isStartingRef = useRef(false);
+  const isUnmountedRef = useRef(false);
 
   const [isRecording, setIsRecording] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
+
+  // 녹음 중 화면을 나가면 마이크를 끈다. 버린 답변이므로 onStop(제출)은 호출하지 않는다.
+  useEffect(() => {
+    isUnmountedRef.current = false;
+
+    return () => {
+      isUnmountedRef.current = true;
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+
+      // 이미 멈춘 녹음은 stopRecording이 마이크를 끄고 제출까지 마친다.
+      const recorder = recordRef.current;
+      if (!recorder || recorder.state === 'inactive') {
+        return;
+      }
+      recorder.stop();
+      recorder.stream.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
   const stopRecording = (): Promise<Blob | null> =>
     new Promise((resolve) => {
@@ -71,6 +92,11 @@ export function useRecording({ onStop, onStart }: UseRecordingProps) {
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // 권한 창이 떠 있는 동안 화면을 나갔으면 방금 켜진 마이크를 바로 끈다.
+      if (isUnmountedRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       const mimeType = pickMimeType();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       recordRef.current = recorder;

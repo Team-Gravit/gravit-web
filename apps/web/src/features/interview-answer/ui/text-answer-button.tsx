@@ -46,12 +46,16 @@ export function TextAnswerButton() {
   return (
     <div className="flex w-full items-end gap-4 px-5 py-4 md:px-8 md:mt-6 md:items-center md:bg-bg-0">
       <textarea
+        // 「답변 작성하기」를 누른 직후에만 나타나므로 바로 입력할 수 있게 한다.
+        autoFocus
+        aria-label="답변"
         value={answer}
         onChange={(e) => setAnswer(e.target.value)}
         placeholder="답변을 입력해주세요."
         maxLength={1000}
         className={cn(
           'flex-1 resize-none overflow-y-auto rounded-8 bg-bg-1 px-3 py-4 outline-none',
+          'border border-transparent focus-visible:border-main-1',
           'text-body2-normal text-text-1 placeholder:text-text-4',
           // 모바일: 내용 따라 54→136 늘어남. 데스크톱: 120 고정(min=max).
           'h-[136px] md:h-[122px] md:rounded-20 md:px-6 md:text-headline1',
@@ -60,6 +64,8 @@ export function TextAnswerButton() {
       <AnswerButton
         onClick={handleSubmitAnswer}
         disabled={!isValidTextAnswer}
+        // 모바일은 아이콘만 보인다.
+        aria-label="답변 완료하기"
         className="size-8 flex-none md:h-[54px] md:w-[230px]"
       >
         <Icon

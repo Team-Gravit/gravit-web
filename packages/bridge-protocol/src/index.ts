@@ -17,4 +17,4 @@ export {
   type BridgeResponse,
 } from './envelope';
 export { BRIDGE_ERROR_CODES, isBridgeErrorCode, type BridgeErrorCode } from './error-codes';
-export { NATIVE_USER_AGENT_MARKER, isNativeUserAgent } from './user-agent';
+export { NATIVE_USER_AGENT_MARKER, isNativeUserAgent, isNativeVersionBelow } from './user-agent';
