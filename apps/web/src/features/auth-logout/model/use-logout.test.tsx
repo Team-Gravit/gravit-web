@@ -10,6 +10,7 @@ import {
 } from '@/shared/api/mocks/native-bridge';
 import { server } from '@/shared/api/mocks/server';
 import { restoreSession, setNativeSession, setWebSession, useAuthStore } from '@/entities/auth';
+import { readPushDeviceId, writePushDeviceId } from '@/entities/push-device';
 
 import { useLogout } from './use-logout';
 
@@ -127,5 +128,18 @@ describe('useLogout — 앱', () => {
     expect(useAuthStore.getState().accessToken).toBeNull();
     await waitFor(() => expect(bodies).toHaveLength(1));
     expect(JSON.parse(bodies[0] ?? '')).toEqual({ refreshToken: 'r1' });
+  });
+
+  it('푸시 수신 기기로 등록했으면 deviceId 도 함께 보내고 저장한 값을 지운다', async () => {
+    setNativeSession({ accessToken: 't1', refreshToken: 'r1' });
+    writePushDeviceId('device-1');
+    const bodies = recordLogout();
+    const { logout } = renderLogout();
+
+    act(() => logout());
+
+    expect(readPushDeviceId()).toBeNull();
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(JSON.parse(bodies[0] ?? '')).toEqual({ refreshToken: 'r1', deviceId: 'device-1' });
   });
 });

@@ -9,6 +9,7 @@ import {
   uninstallNativeBridgeStub,
 } from '@/shared/api/mocks/native-bridge';
 import { server } from '@/shared/api/mocks/server';
+import { readPushDeviceId } from '@/entities/push-device';
 
 import { usePushRegistration } from './use-push-registration';
 
@@ -29,6 +30,7 @@ function flushPending() {
 }
 
 afterEach(() => {
+  localStorage.clear();
   uninstallNativeBridgeStub();
 });
 
@@ -45,6 +47,8 @@ describe('usePushRegistration', () => {
     await waitFor(() =>
       expect(registrations).toEqual([{ deviceId: 'device-1', fcmToken: 'fcm-1', platform: 'IOS' }]),
     );
+    // 로그아웃할 때 서버에 보낼 값이다.
+    expect(readPushDeviceId()).toBe('device-1');
   });
 
   it('알림을 거부하면 등록하지 않는다', async () => {
@@ -56,6 +60,7 @@ describe('usePushRegistration', () => {
     await flushPending();
 
     expect(registrations).toEqual([]);
+    expect(readPushDeviceId()).toBeNull();
   });
 
   it('푸시를 모르는 이전 앱이면 경고 없이 넘어간다', async () => {

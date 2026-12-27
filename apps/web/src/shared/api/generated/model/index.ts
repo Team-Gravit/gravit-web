@@ -104,6 +104,7 @@ export * from './loginParams';
 export * from './loginResponse';
 export * from './loginResponseRole';
 export * from './loginUrlResponse';
+export * from './logoutRequest';
 export * from './mainPageResponse';
 export * from './missionDetailResponse';
 export * from './myLeagueRankWithProfileResponse';

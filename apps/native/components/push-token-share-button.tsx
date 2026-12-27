@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, Share, StyleSheet, Text } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet, Text } from 'react-native';
 import * as Updates from 'expo-updates';
 
 import { handlePushRegister } from '../bridge/handlers/push-register';
@@ -13,7 +13,7 @@ const isTestBuild = Updates.channel === 'preview';
 export function PushTokenShareButton() {
   const [isLoading, setIsLoading] = useState(false);
 
-  if (!isTestBuild || Platform.OS !== 'ios') {
+  if (!isTestBuild) {
     return null;
   }
 

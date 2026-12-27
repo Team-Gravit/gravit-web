@@ -13,7 +13,7 @@ import type {
   UseMutationResult,
 } from '@tanstack/react-query';
 
-import type { ErrorResponse, RefreshTokenRequest, ReissueResponse } from '../model';
+import type { ErrorResponse, LogoutRequest, RefreshTokenRequest, ReissueResponse } from '../model';
 
 import { customInstance } from '../../axios-instance';
 import type { ErrorType, BodyType } from '../../axios-instance';
@@ -105,11 +105,11 @@ export const useReissueToken = <TError = ErrorType<ErrorResponse>, TContext = un
   return useMutation(getReissueTokenMutationOptions(options), queryClient);
 };
 /**
- * 리프레시 토큰을 무효화하고 refreshToken 쿠키를 만료시킵니다. 인증 없이 호출할 수 있습니다.<br>refreshToken 쿠키가 있으면 쿠키를 우선 사용하고, 없으면 body의 refreshToken을 사용합니다. 웹은 <code>credentials: 'include'</code>로 호출하고 body를 비워도 됩니다.<br>토큰이 없거나 만료, 위조된 경우에도 항상 204와 만료 쿠키를 응답합니다.
+ * 리프레시 토큰을 무효화하고 refreshToken 쿠키를 만료시킵니다. 인증 없이 호출할 수 있습니다.<br>refreshToken 쿠키가 있으면 쿠키를 우선 사용하고, 없으면 body의 refreshToken을 사용합니다. 웹은 <code>credentials: 'include'</code>로 호출하고 body를 비워도 됩니다.<br>앱은 body에 <code>deviceId</code>를 함께 보내면 이 기기의 푸시 토큰도 삭제됩니다. 쿠키를 쓰면 deviceId만 보내도 됩니다. 다시 로그인하면 푸시 토큰을 다시 등록해야 합니다.<br>토큰이 없거나 만료, 위조된 경우에도 항상 204와 만료 쿠키를 응답합니다.
  * @summary 로그아웃
  */
 export const logout = (
-  refreshTokenRequest?: BodyType<RefreshTokenRequest>,
+  logoutRequest?: BodyType<LogoutRequest>,
   options?: SecondParameter<typeof customInstance>,
   signal?: AbortSignal,
 ) => {
@@ -118,7 +118,7 @@ export const logout = (
       url: `/api/v1/auth/logout`,
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      data: refreshTokenRequest,
+      data: logoutRequest,
       signal,
     },
     options,
@@ -162,9 +162,9 @@ export const getLogoutMutationOptions = <
 };
 
 export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>>>;
-export type LogoutMutationBody = BodyType<RefreshTokenRequest> | undefined;
+export type LogoutMutationBody = BodyType<LogoutRequest> | undefined;
 export type LogoutMutationError = ErrorType<ErrorResponse>;
-export type LogoutMutationVariables = { data?: BodyType<RefreshTokenRequest> };
+export type LogoutMutationVariables = { data?: BodyType<LogoutRequest> };
 
 /**
  * @summary 로그아웃
