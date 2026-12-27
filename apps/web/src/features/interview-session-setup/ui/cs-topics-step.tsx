@@ -6,6 +6,7 @@ import { useCsTopics, type InterviewTopicResponse } from '@/entities/interview';
 
 import { isAllTopicsSelected } from '../model/session-setup-rules';
 import { useSessionSetupStore } from '../model/session-setup-store';
+import { ChoiceFieldset } from './choice-group';
 import { QueryFallback } from './query-fallback';
 
 // 조회 전후에 목록 배치가 바뀌지 않도록 실제 항목과 스켈레톤이 같은 클래스를 쓴다.
@@ -46,7 +47,7 @@ function CsTopicChecklist({ topics }: { topics: InterviewTopicResponse[] }) {
   const isAllSelected = isAllTopicsSelected(selectedTopics, availableTopics);
 
   return (
-    <div className="flex flex-col gap-6">
+    <ChoiceFieldset label="CS 분야" className="gap-6">
       <label className={SELECT_ALL_CLASSES}>
         <Checkbox
           className={CHECKBOX_SIZE_CLASSES}
@@ -69,7 +70,7 @@ function CsTopicChecklist({ topics }: { topics: InterviewTopicResponse[] }) {
           </li>
         ))}
       </ul>
-    </div>
+    </ChoiceFieldset>
   );
 }
 

@@ -159,6 +159,10 @@ describe('SessionSetup', () => {
     const algorithm = screen.getByRole('checkbox', { name: '알고리즘' });
     const network = screen.getByRole('checkbox', { name: '네트워크' });
 
+    const topicGroup = screen.getByRole('group', { name: 'CS 분야' });
+    expect(topicGroup).toContainElement(selectAll);
+    expect(topicGroup).toContainElement(algorithm);
+
     await user.click(selectAll);
     expect(algorithm).toBeChecked();
     expect(network).toBeChecked();
