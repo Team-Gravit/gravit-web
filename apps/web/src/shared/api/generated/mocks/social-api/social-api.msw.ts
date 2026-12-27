@@ -18,7 +18,10 @@ export const getGetRecommendedUsersResponseMock = (): RecommendUserResponse[] =>
     nickname: faker.string.alpha({ length: { min: 10, max: 20 } }),
     profileImgNumber: faker.number.int(),
     mutualFollowCount: faker.number.int(),
-    mutualFollowPreviewNickname: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    mutualFollowPreviewNickname: faker.helpers.arrayElement([
+      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      null,
+    ]),
   }));
 
 export const getGetFeedResponseMock = (

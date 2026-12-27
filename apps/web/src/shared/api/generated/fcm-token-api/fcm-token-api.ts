@@ -54,7 +54,8 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
  * <strong>멱등</strong>하게 동작합니다: deviceId 기준으로<br>
  * - 등록 내역이 없으면 신규 저장<br>
  * - 있으면 토큰을 갱신하고 소유자를 현재 사용자로 이전(기기 공유·재로그인 대응)<br>
- * 클라이언트는 앱 시작/로그인 직후 호출하면 됩니다.
+ * iOS는 APNs 토큰이 아니라 Firebase SDK가 발급한 <strong>FCM 토큰</strong>을 보내야 합니다.<br>
+ * 클라이언트는 앱 시작/로그인 직후, 그리고 토큰이 갱신될 때마다 호출하면 됩니다.
  * @summary FCM 토큰 등록 및 갱신
  */
 export const registerFcmToken = (
@@ -142,8 +143,8 @@ export const useRegisterFcmToken = <TError = ErrorType<ErrorResponse>, TContext 
 /**
  * 현재 사용자가 해당 디바이스에 FCM 토큰을 등록했는지 확인합니다.<br>
  * 🔐 <strong>Jwt 필요</strong><br>
- * 클라이언트는 앱 시작 시 호출해 등록 여부(registered)를 확인하고,<br>
- * 미등록(false)이면 등록 API를 호출하면 됩니다.
+ * 사용자와 deviceId만 비교하므로 <strong>토큰 값이 바뀐 것은 알 수 없습니다.</strong><br>
+ * 등록됨(true)이어도 앱 시작 시에는 등록 API를 호출해 토큰을 갱신해야 합니다.
  * @summary FCM 토큰 등록 여부 확인
  */
 export const checkFcmTokenExist = (

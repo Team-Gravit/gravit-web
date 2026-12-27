@@ -147,7 +147,7 @@ export const getGetSessionSummaryResponseMock = (
     () => ({
       unitId: faker.number.int(),
       unitTitle: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
         undefined,
       ]),
       topic: {
@@ -223,11 +223,11 @@ export const getGetSessionAnswersResponseMock = (
       },
       questionContent: faker.string.alpha({ length: { min: 10, max: 20 } }),
       answerContent: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
         undefined,
       ]),
       audioUrl: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
         undefined,
       ]),
       modelAnswer: faker.string.alpha({ length: { min: 10, max: 20 } }),
@@ -238,7 +238,7 @@ export const getGetSessionAnswersResponseMock = (
         }),
       ),
       improvementSuggestion: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
         undefined,
       ]),
       accuracyScore: faker.number.int(),

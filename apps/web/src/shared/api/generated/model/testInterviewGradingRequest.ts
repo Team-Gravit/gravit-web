@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { TestInterviewConceptRequest } from './testInterviewConceptRequest';
+import type { TestInterviewGradingRequestInputType } from './testInterviewGradingRequestInputType';
 
 export interface TestInterviewGradingRequest {
   /**
@@ -28,4 +29,6 @@ export interface TestInterviewGradingRequest {
    * @minLength 1
    */
   answerContent: string;
+  /** 답변 입력 방식. 비우면 TEXT */
+  inputType?: TestInterviewGradingRequestInputType;
 }

@@ -14,6 +14,9 @@ export interface InterviewTranscriptionResponse {
   status?: InterviewTranscriptionResponseStatus;
   /** 변환된 텍스트. COMPLETED가 아니거나 말이 없었으면 null */
   transcript?: string;
-  /** 답변 음성 재생 URL(presigned GET). 변환을 요청하지 않았으면 null. 발급 후 30분 동안 유효 */
-  audioUrl?: string;
+  /**
+   * 답변 음성 재생 URL(presigned GET). 변환을 요청하지 않았으면 null. 발급 후 30분 동안 유효
+   * @nullable
+   */
+  audioUrl?: string | null;
 }

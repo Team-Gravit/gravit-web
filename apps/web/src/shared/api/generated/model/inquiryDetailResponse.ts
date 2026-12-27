@@ -15,6 +15,9 @@ export interface InquiryDetailResponse {
   status: string;
   createdAt: string;
   updatedAt: string;
-  /** 어드민 답변 (없으면 null) */
+  /**
+   * 어드민 답변 (없으면 null)
+   * @nullable
+   */
   answer?: InquiryAnswerResponse;
 }

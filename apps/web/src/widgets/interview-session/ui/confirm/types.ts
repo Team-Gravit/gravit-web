@@ -3,7 +3,7 @@ export interface ConfirmItem {
   question: string;
   status?: 'PENDING' | 'COMPLETED' | 'FAILED';
   /** 답변 음성 재생 URL(서버 presigned GET). 없으면 재생 비활성. */
-  audioUrl?: string;
+  audioUrl?: string | null;
 }
 
 export interface ConfirmLayoutProps {
