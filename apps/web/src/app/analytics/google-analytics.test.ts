@@ -41,6 +41,10 @@ function getCommands(): unknown[][] {
   return (window.dataLayer ?? []).map((command) => Array.from(command as ArrayLike<unknown>));
 }
 
+function getCommandIndex(commandName: string): number {
+  return getCommands().findIndex(([name]) => name === commandName);
+}
+
 function getViewedPages(): unknown[] {
   return getCommands()
     .filter(([name, eventName]) => name === 'event' && eventName === 'page_view')
@@ -66,17 +70,32 @@ describe('startGoogleAnalytics', () => {
     expect(window.dataLayer).toBeUndefined();
   });
 
-  it('주소의 인증 코드와 ID를 빼고 라우트 경로만 보낸다', async () => {
+  it('첫 화면은 page_view 를 직접 보내지 않고 config 앞에 정리한 주소를 설정한다', async () => {
+    renderWithAnalytics('/withdraw?mailAuthCode=SECRET', 'G-TEST');
+    await waitFor(() => expect(getCommandIndex('config')).toBeGreaterThan(-1));
+
+    const commands = getCommands();
+    const pageSetIndex = commands.findIndex(
+      ([name, value]) => name === 'set' && typeof value === 'object',
+    );
+    expect(commands[pageSetIndex]?.[1]).toEqual({
+      page_location: `${window.location.origin}/withdraw`,
+      page_referrer: '',
+    });
+    expect(pageSetIndex).toBeLessThan(getCommandIndex('config'));
+    expect(getViewedPages()).toEqual([]);
+    expect(JSON.stringify(commands)).not.toContain('SECRET');
+    expect(document.querySelectorAll(GTAG_SCRIPT_SELECTOR)).toHaveLength(1);
+  });
+
+  it('화면을 옮기면 ID를 뺀 라우트 경로로 page_view 를 보낸다', async () => {
     const router = renderWithAnalytics('/withdraw?mailAuthCode=SECRET', 'G-TEST');
-    await waitFor(() => expect(getViewedPages()).toHaveLength(1));
+    await waitFor(() => expect(getCommandIndex('config')).toBeGreaterThan(-1));
 
     router.history.push('/units/3');
 
     await waitFor(() =>
-      expect(getViewedPages()).toEqual([
-        `${window.location.origin}/withdraw`,
-        `${window.location.origin}/units/$unitId`,
-      ]),
+      expect(getViewedPages()).toEqual([`${window.location.origin}/units/$unitId`]),
     );
     expect(JSON.stringify(getCommands())).not.toContain('SECRET');
     expect(document.querySelectorAll(GTAG_SCRIPT_SELECTOR)).toHaveLength(1);
@@ -84,13 +103,13 @@ describe('startGoogleAnalytics', () => {
 
   it('쿼리만 바뀌면 페이지 조회를 다시 보내지 않는다', async () => {
     const router = renderWithAnalytics('/units/3', 'G-TEST');
-    await waitFor(() => expect(getViewedPages()).toHaveLength(1));
+    await waitFor(() => expect(getCommandIndex('config')).toBeGreaterThan(-1));
 
     const handleResolved = vi.fn();
     router.subscribe('onResolved', handleResolved);
     router.history.push('/units/3?tab=a');
     await waitFor(() => expect(handleResolved).toHaveBeenCalled());
 
-    expect(getViewedPages()).toHaveLength(1);
+    expect(getViewedPages()).toEqual([]);
   });
 });
