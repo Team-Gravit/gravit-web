@@ -36,7 +36,9 @@ export function InterviewReportPage({
 
   return (
     <div data-slot="interview-report-page" className="flex min-h-full flex-col">
-      {isWide ? null : <PageTitleBar title={PAGE_TITLE} backTo={HISTORY_LINK} backIcon="home" />}
+      {isWide ? null : (
+        <PageTitleBar title={PAGE_TITLE} backTo={{ to: '/interview' }} backIcon="home" />
+      )}
       <main className="mx-auto flex w-full max-w-300 flex-1 flex-col gap-3 px-4 pt-5 pb-10 md:gap-8 md:px-8 md:pt-10 md:pb-50 xl:px-0">
         {isWide ? (
           <PageHeading
