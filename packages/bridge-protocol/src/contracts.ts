@@ -17,6 +17,22 @@ export interface BridgeContracts {
     request: { provider: 'google' | 'kakao' | 'naver' | 'apple' };
     result: { tokenType: 'idToken' | 'accessToken' | 'authorizationCode'; token: string };
   };
+  /**
+   * 앱 설정 화면을 연다. iOS는 한 번 거부한 권한(마이크 등)을 다시 묻지 못하므로
+   * 사용자가 설정에서 직접 켜도록 유도할 때 쓴다.
+   */
+  OPEN_SETTINGS: {
+    request: Record<string, never>;
+    result: Record<string, never>;
+  };
+  /**
+   * 알림 권한을 확인하고 FCM 토큰을 발급한다. 물은 적이 없으면 권한 창이 뜬다.
+   * 토큰을 서버에 등록하는 일은 로그인 정보가 있는 웹이 맡는다. 푸시가 없는 앱 버전은 `UNSUPPORTED`로 응답한다.
+   */
+  PUSH_REGISTER: {
+    request: Record<string, never>;
+    result: { status: 'granted'; token: string; deviceId: string } | { status: 'denied' };
+  };
 }
 
 export type BridgeRequestType = keyof BridgeContracts;

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Gravit",
     "slug": "gravit",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "gravit",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -18,11 +18,13 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "kr.inuappcenter.gravit",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "entitlements": {
         "com.apple.developer.applesignin": ["Default"]
       },
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSMicrophoneUsageDescription": "답변 녹음을 위해 마이크 권한을 허용해 주세요."
       }
     },
     "android": {
@@ -30,7 +32,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#AAAAAA"
       },
-      "package": "kr.inuappcenter.gravit"
+      "package": "kr.inuappcenter.gravit",
+      "permissions": ["android.permission.RECORD_AUDIO"]
     },
     "web": {
       "favicon": "./assets/favicon.png",

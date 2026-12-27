@@ -7,12 +7,12 @@
  */
 
 /**
- * 디바이스 플랫폼 (웹은 푸시 미지원, ANDROID 토큰에만 푸시 발송)
+ * 디바이스 플랫폼 (ANDROID, IOS). 웹은 푸시 미지원
  */
 export type RegisterFcmTokenRequestPlatform =
   (typeof RegisterFcmTokenRequestPlatform)[keyof typeof RegisterFcmTokenRequestPlatform];
 
 export const RegisterFcmTokenRequestPlatform = {
   ANDROID: 'ANDROID',
-  WEB: 'WEB',
+  IOS: 'IOS',
 } as const;

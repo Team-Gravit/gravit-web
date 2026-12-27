@@ -18,6 +18,6 @@ export interface RegisterFcmTokenRequest {
    * @minLength 1
    */
   fcmToken: string;
-  /** 디바이스 플랫폼 (웹은 푸시 미지원, ANDROID 토큰에만 푸시 발송) */
+  /** 디바이스 플랫폼 (ANDROID, IOS). 웹은 푸시 미지원 */
   platform: RegisterFcmTokenRequestPlatform;
 }

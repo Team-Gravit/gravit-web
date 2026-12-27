@@ -61,6 +61,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     ...(config.plugins ?? []),
     // Apple 로그인은 자격 증명이 앱에 없고 번들 ID 와 권한(entitlement)으로 동작하므로 환경변수가 없다.
     'expo-apple-authentication',
+    // Google 로그인이 CocoaPods로 받는 GoogleUtilities를 함께 쓴다. SPM으로 받으면 같은 코드가 두 번 들어간다.
+    ['@react-native-firebase/app', { ios: { disableSPM: true } }],
     [
       'expo-build-properties',
       {
@@ -68,6 +70,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           usesCleartextTraffic: canUseCleartextTraffic,
           // 카카오 네이티브 패키지는 설치돼 있으면 키가 없어도 이 저장소가 있어야 빌드된다.
           extraMavenRepos: [KAKAO_MAVEN_REPOSITORY],
+        },
+        ios: {
+          // AppDelegate(Swift)가 FirebaseCore를 import하려면 이 pod들이 모듈로 빌드돼야 한다.
+          extraPods: ['FirebaseCore', 'FirebaseCoreInternal', 'FirebaseInstallations'].map(
+            (name) => ({
+              name,
+              modular_headers: true,
+            }),
+          ),
         },
       },
     ],
