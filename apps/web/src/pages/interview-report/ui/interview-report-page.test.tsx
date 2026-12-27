@@ -164,6 +164,19 @@ describe.each([
   });
 });
 
+describe('InterviewReportPage 제목 막대', () => {
+  it('좁은 화면의 홈 아이콘은 AI면접 홈으로 연결한다', async () => {
+    stubViewport(false);
+    stubReportResponses();
+    await renderReportPage('summary');
+
+    expect(await screen.findByRole('link', { name: '홈으로 이동' })).toHaveAttribute(
+      'href',
+      '/interview',
+    );
+  });
+});
+
 describe('InterviewReportPage 문항별 상세', () => {
   it('넓은 화면은 문항 탭을 바꾸면 그 문항을 보여준다', async () => {
     stubViewport(true);
