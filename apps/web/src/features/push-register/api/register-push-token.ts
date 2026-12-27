@@ -1,5 +1,6 @@
 import { isNativeApp, requestNative } from '@/shared/api';
 import { registerFcmToken } from '@/shared/api/generated/fcm-token-api/fcm-token-api';
+import { writePushDeviceId } from '@/entities/push-device';
 
 /** 사용자가 알림 권한 창 앞에서 고민하는 시간의 상한. */
 const PERMISSION_TIMEOUT_MS = 120_000;
@@ -22,6 +23,9 @@ export async function registerPushToken(): Promise<void> {
   if (registration.status === 'denied') {
     return;
   }
+
+  // 등록 응답을 받지 못해도 서버에는 등록됐을 수 있어, 로그아웃 때 지울 수 있게 먼저 저장한다.
+  writePushDeviceId(registration.deviceId);
 
   const { platform } = await requestNative('APP_INFO', {});
 

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { getRefreshToken } from '@/shared/api';
 import { clearSession } from '@/entities/auth';
+import { clearPushDeviceId, readPushDeviceId } from '@/entities/push-device';
 
 import { revokeSession } from '../api/revoke-session';
 
@@ -23,12 +24,14 @@ export function useLogout({ onSuccess }: UseLogoutOptions) {
   const queryClient = useQueryClient();
 
   return useCallback(() => {
-    // 앱은 저장소의 refreshToken을 본문에 실어야 한다. 지우기 전에 읽어 둔다. 웹은 null이다.
+    // 앱은 저장소의 두 값을 본문에 실어야 한다. 지우기 전에 읽어 둔다. 웹은 모두 null이다.
     const refreshToken = getRefreshToken();
+    const deviceId = readPushDeviceId();
 
     clearSession();
+    clearPushDeviceId();
     queryClient.clear();
     onSuccess();
-    revokeSession(refreshToken);
+    revokeSession({ refreshToken, deviceId });
   }, [onSuccess, queryClient]);
 }
