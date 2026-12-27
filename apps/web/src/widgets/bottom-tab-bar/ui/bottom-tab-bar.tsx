@@ -1,6 +1,6 @@
 import { Link, useLocation } from '@tanstack/react-router';
 
-import { NAV_ITEMS } from '@/shared/config';
+import { getNavItems } from '@/shared/config';
 import { cn } from '@/shared/lib/cn';
 
 import { TAB_ICONS } from '../model/nav';
@@ -16,7 +16,7 @@ export function BottomTabBar() {
       className="fixed inset-x-0 bottom-0 z-40 box-content h-(--bottom-tab-height) bg-white pb-(--safe-area-bottom) shadow-[0_4px_7px_rgba(0,0,0,0.1)]"
     >
       <ul className="flex h-full items-center justify-around">
-        {NAV_ITEMS.map((item) => {
+        {getNavItems().map((item) => {
           const { idle: Icon, active: ActiveIcon } = TAB_ICONS[item.to];
           // /friends 처럼 마이그래빗에서 파생된 별도 경로는 마이그래빗 탭을 활성으로 본다.
           const forceActive = item.to === '/my' && pathname.startsWith('/friends');

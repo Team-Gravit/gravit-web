@@ -20,7 +20,7 @@ interface TabIcons {
   active: SvgIcon;
 }
 
-// 경로와 레이블은 `NAV_ITEMS`에서 공유하고, 탭바는 아이콘만 연결한다.
+// 경로와 레이블은 `getNavItems`에서 공유하고, 탭바는 아이콘만 연결한다.
 export const TAB_ICONS: Record<NavItem['to'], TabIcons> = {
   '/main': { idle: HomeIcon, active: HomeFillIcon },
   '/learning': { idle: LearningIcon, active: LearningFillIcon },
