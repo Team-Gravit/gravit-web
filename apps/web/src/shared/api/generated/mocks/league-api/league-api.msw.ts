@@ -26,7 +26,12 @@ export const getEnterHomeResponseMock = (
   overrideResponse: Partial<Extract<LeagueHomeResponse, object>> = {},
 ): LeagueHomeResponse => ({
   containsPopup: faker.datatype.boolean(),
-  currentSeason: { nowSeason: faker.string.alpha({ length: { min: 10, max: 20 } }) },
+  currentSeason: {
+    nowSeason: faker.string.alpha({ length: { min: 10, max: 20 } }),
+    seasonStartsAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    seasonEndsAt: faker.date.past().toISOString().slice(0, 19) + 'Z',
+    serverNow: faker.date.past().toISOString().slice(0, 19) + 'Z',
+  },
   lastSeasonPopupDto: faker.helpers.arrayElement([
     {
       rank: faker.helpers.arrayElement([faker.number.int(), undefined]),

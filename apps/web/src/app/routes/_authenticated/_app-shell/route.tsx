@@ -2,6 +2,7 @@ import { Outlet, createFileRoute, useMatches } from '@tanstack/react-router';
 
 import { APP_SHELL_SCROLL_RESTORATION_ID } from '@/app/router/scroll-restoration';
 import { cn } from '@/shared/lib/cn';
+import { usePushRegistration } from '@/features/push-register';
 import { BottomTabBar } from '@/widgets/bottom-tab-bar';
 import { Header, type HeaderVariant } from '@/widgets/header';
 import { NotificationPopover } from '@/widgets/notification';
@@ -15,6 +16,9 @@ export const Route = createFileRoute('/_authenticated/_app-shell')({
  * 어느 라우트에도 지정되지 않았으면 `solid`를 사용한다.
  */
 function AppShell() {
+  // 온보딩을 마친 사용자만 이 셸에 들어오므로 가입 도중에는 알림 권한을 묻지 않는다.
+  usePushRegistration();
+
   const matches = useMatches();
   const headerVariant: HeaderVariant =
     [...matches].reverse().find((match) => match.staticData.headerVariant)?.staticData

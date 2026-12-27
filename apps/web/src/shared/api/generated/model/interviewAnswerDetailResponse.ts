@@ -15,16 +15,25 @@ export interface InterviewAnswerDetailResponse {
   topic: InterviewTopicResponse;
   /** 질문 내용 */
   questionContent: string;
-  /** 사용자 답변. 무응답 문항은 null */
-  answerContent?: string;
-  /** 답변 음성 재생 URL(presigned GET). 텍스트 세션이거나 음성이 없으면 null. 발급 후 30분 동안 유효 */
-  audioUrl?: string;
+  /**
+   * 사용자 답변. 무응답 문항은 null
+   * @nullable
+   */
+  answerContent?: string | null;
+  /**
+   * 답변 음성 재생 URL(presigned GET). 텍스트 세션이거나 음성이 없으면 null. 발급 후 30분 동안 유효
+   * @nullable
+   */
+  audioUrl?: string | null;
   /** 모범답안 (Markdown) */
   modelAnswer: string;
   /** 핵심 개념 목록 (개념별 전달 여부는 포함하지 않음) */
   concepts: InterviewConceptResponse[];
-  /** 개선 제안 (Markdown). 개선할 점이 없으면 격려 한 문장, 있으면 최대 2개 항목. 무응답 문항은 null */
-  improvementSuggestion?: string;
+  /**
+   * 개선 제안 (Markdown). 개선할 점이 없으면 격려 한 문장, 있으면 최대 2개 항목. 무응답 문항은 null
+   * @nullable
+   */
+  improvementSuggestion?: string | null;
   /** 문항 정확도 점수 */
   accuracyScore: number;
   /** 문항 정확도 만점 */

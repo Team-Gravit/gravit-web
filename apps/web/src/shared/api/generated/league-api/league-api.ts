@@ -163,7 +163,7 @@ export function useGetLeague1<
 }
 
 /**
- * 리그 페이지에 필요한 시즌 정보 및 팝업 데이터를 리턴합니다.<br> 시즌 정보는 필수적으로 포함합니다<br> containsPopup 필드가 true 면, lastSeasonPopup 에 팝업 정보를 포함합니다. <br> containsPopup 필드가 false 면, lastSeasonPopup 은 null 값을 가집니다.<br>🔐 <strong>Jwt 필요</strong><br>
+ * 리그 페이지에 필요한 시즌 정보 및 팝업 데이터를 리턴합니다.<br> 시즌 정보는 필수적으로 포함합니다<br> currentSeason 의 seasonStartsAt, seasonEndsAt 은 현재 시즌의 시작, 종료 시각이고 serverNow 는 응답 시점의 서버 시각입니다. 모두 KST 오프셋(+09:00)을 포함합니다.<br> 시즌 남은 시간은 seasonEndsAt - serverNow 로 계산하세요. 기기 시계와 시간대에 영향받지 않습니다.<br> 시즌이 바뀌는 자정 직후 전환 처리가 끝나기 전에는 seasonEndsAt 이 serverNow 보다 이전일 수 있습니다. 이때 남은 시간은 0 으로 표시하세요.<br> containsPopup 필드가 true 면, lastSeasonPopup 에 팝업 정보를 포함합니다. <br> containsPopup 필드가 false 면, lastSeasonPopup 은 null 값을 가집니다.<br>🔐 <strong>Jwt 필요</strong><br>
  * @summary 리그 페이지 home 조회
  */
 export const enterHome = (

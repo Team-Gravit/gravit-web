@@ -16,7 +16,10 @@ export interface InterviewSessionHistoryResponse {
   sequence: number;
   /** 면접 모드 */
   mode: InterviewSessionHistoryResponseMode;
-  /** 직군 모드의 스택. 공통 CS 모드면 null */
+  /**
+   * 직군 모드의 스택. 공통 CS 모드면 null
+   * @nullable
+   */
   stack?: InterviewStackResponse;
   /** 세션 주제 목록 (공통 CS 모드는 선택한 주제, 직군 모드는 스택 구성 태그 3개) */
   topics: InterviewTopicResponse[];

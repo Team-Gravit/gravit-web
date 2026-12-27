@@ -161,6 +161,7 @@ export * from './testInterviewConceptJudgmentResponse';
 export * from './testInterviewConceptRequest';
 export * from './testInterviewConceptRequestType';
 export * from './testInterviewGradingRequest';
+export * from './testInterviewGradingRequestInputType';
 export * from './testInterviewGradingResponse';
 export * from './testInterviewGradingResponseStructureLevel';
 export * from './testSeasonPopupResponse';

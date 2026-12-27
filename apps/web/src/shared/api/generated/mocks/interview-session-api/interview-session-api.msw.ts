@@ -40,7 +40,7 @@ export const getGetTranscriptionsResponseMock = (
       undefined,
     ]),
     audioUrl: faker.helpers.arrayElement([
-      faker.string.alpha({ length: { min: 10, max: 20 } }),
+      faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
       undefined,
     ]),
   })),
@@ -108,7 +108,7 @@ export const getGetQuestionsResponseMock = (
       displayOrder: faker.number.int(),
       content: faker.string.alpha({ length: { min: 10, max: 20 } }),
       audioUrl: faker.helpers.arrayElement([
-        faker.string.alpha({ length: { min: 10, max: 20 } }),
+        faker.helpers.arrayElement([faker.string.alpha({ length: { min: 10, max: 20 } }), null]),
         undefined,
       ]),
     }),

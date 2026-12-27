@@ -8,4 +8,7 @@
 
 export interface CurrentSeasonDto {
   nowSeason: string;
+  seasonStartsAt: string;
+  seasonEndsAt: string;
+  serverNow: string;
 }
