@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { cn } from '@/shared/lib/cn';
 import { HomeIcon } from '@/shared/ui/icon';
@@ -34,6 +34,13 @@ export function SetupStepFrame({
   children,
   footer,
 }: SetupStepFrameProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // 단계를 옮기면 누른 버튼이 사라지거나 비활성화돼 포커스를 잃는다. 새 단계의 제목에서 다시 시작하게 한다.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, [title]);
+
   return (
     <div className="flex min-h-dvh flex-col bg-bg-2">
       {/*
@@ -77,12 +84,21 @@ export function SetupStepFrame({
                 headingClassName,
               )}
             >
-              <h1 className="text-heading2 text-text-1 md:text-display2">{title}</h1>
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-heading2 text-text-1 outline-none md:text-display2"
+              >
+                {title}
+              </h1>
               {description && (
                 <p className="text-caption1 text-text-3 md:text-heading1">{description}</p>
               )}
             </div>
-            <div className="flex w-full flex-1 flex-col">{children}</div>
+            {/* Tab으로 이동한 선택지가 sticky 상단 바와 하단 버튼 뒤에 가려지지 않게 여백을 두고 스크롤한다. */}
+            <div className="flex w-full flex-1 flex-col [&_input]:scroll-mt-32 [&_input]:scroll-mb-50">
+              {children}
+            </div>
           </div>
         </div>
 
