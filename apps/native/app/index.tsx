@@ -11,6 +11,8 @@ import { createBridge } from '../bridge/create-bridge';
 import { APP_VERSION, handleAppInfo } from '../bridge/handlers/app-info';
 import { handleAuthLogin } from '../bridge/handlers/auth-login';
 import { handleOpenSettings } from '../bridge/handlers/open-settings';
+import { handlePushRegister } from '../bridge/handlers/push-register';
+import { PushTokenShareButton } from '../components/push-token-share-button';
 import {
   classifyWebLoadError,
   WebLoadErrorScreen,
@@ -132,6 +134,7 @@ const bridge = createBridge({
     APP_INFO: handleAppInfo,
     AUTH_LOGIN: handleAuthLogin,
     OPEN_SETTINGS: handleOpenSettings,
+    PUSH_REGISTER: handlePushRegister,
   },
   allowedUrl: WEB_URL,
   postMessage: (json) => webView?.postMessage(json),
@@ -359,6 +362,7 @@ export default function WebviewPage() {
         // 터치를 받지 못한다. `collapsable={false}`로 실제 뷰를 남긴다.
         <View collapsable={false} style={styles.edgeSwipeBlocker} />
       ) : null}
+      <PushTokenShareButton />
       {loadError ? <WebLoadErrorScreen kind={loadError} onRetry={handleRetry} /> : null}
     </View>
   );

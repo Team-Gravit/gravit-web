@@ -18,6 +18,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "kr.inuappcenter.gravit",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "entitlements": {
         "com.apple.developer.applesignin": ["Default"]
       },
@@ -41,6 +42,7 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
+      "./plugins/with-ios-firebase",
       [
         "expo-splash-screen",
         {

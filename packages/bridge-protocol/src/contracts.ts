@@ -25,6 +25,14 @@ export interface BridgeContracts {
     request: Record<string, never>;
     result: Record<string, never>;
   };
+  /**
+   * 알림 권한을 확인하고 FCM 토큰을 발급한다. 물은 적이 없으면 권한 창이 뜬다.
+   * 토큰을 서버에 등록하는 일은 로그인 정보가 있는 웹이 맡는다. Android는 `UNSUPPORTED`로 응답한다.
+   */
+  PUSH_REGISTER: {
+    request: Record<string, never>;
+    result: { status: 'granted'; token: string; deviceId: string } | { status: 'denied' };
+  };
 }
 
 export type BridgeRequestType = keyof BridgeContracts;

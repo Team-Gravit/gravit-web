@@ -69,6 +69,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           // 카카오 네이티브 패키지는 설치돼 있으면 키가 없어도 이 저장소가 있어야 빌드된다.
           extraMavenRepos: [KAKAO_MAVEN_REPOSITORY],
         },
+        ios: {
+          // AppDelegate(Swift)가 FirebaseCore를 import하려면 이 pod들이 모듈로 빌드돼야 한다.
+          extraPods: ['FirebaseCore', 'FirebaseCoreInternal', 'FirebaseInstallations'].map(
+            (name) => ({
+              name,
+              modular_headers: true,
+            }),
+          ),
+        },
       },
     ],
   ];
