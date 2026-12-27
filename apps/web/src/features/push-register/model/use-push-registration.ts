@@ -11,7 +11,7 @@ import { registerPushToken } from '../api/register-push-token';
 export function usePushRegistration() {
   useEffect(() => {
     registerPushToken().catch((error: unknown) => {
-      // 푸시가 없는 앱 버전과 Android는 UNSUPPORTED로 응답한다.
+      // 푸시가 없는 앱 버전은 UNSUPPORTED로 응답한다.
       if (isBridgeError(error, 'UNSUPPORTED')) {
         return;
       }

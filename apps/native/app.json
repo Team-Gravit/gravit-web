@@ -42,7 +42,6 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
-      "./plugins/with-ios-firebase",
       [
         "expo-splash-screen",
         {
