@@ -132,11 +132,13 @@ describe.each([
 
     const currentPoint = await screen.findByRole('button', { name: '현재 68점' });
     expect(currentPoint).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('status')).toHaveTextContent('68점');
+    // 모바일은 당겨서 새로고침도 status 요소를 두므로 점수 추이 카드 안에서만 찾는다.
+    const trendCard = within(currentPoint.closest<HTMLElement>('[data-slot="card"]')!);
+    expect(trendCard.getByRole('status')).toHaveTextContent('68점');
 
     await user.click(screen.getByRole('button', { name: '11차 40점' }));
 
-    expect(screen.getByRole('status')).toHaveTextContent('40점');
+    expect(trendCard.getByRole('status')).toHaveTextContent('40점');
     expect(currentPoint).toHaveAttribute('aria-pressed', 'false');
   });
 
