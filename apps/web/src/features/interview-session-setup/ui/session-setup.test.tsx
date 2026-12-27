@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
 import { HttpResponse, http } from 'msw';
 
 import {
@@ -12,11 +13,14 @@ import { server } from '@/shared/api/mocks/server';
 import { renderWithProviders } from '@/shared/lib/testing';
 import { AudioPlayerProvider } from '@/shared/ui/audio-player';
 import { Toaster } from '@/shared/ui/toast';
+import { getUserQueryKey } from '@/entities/user';
 
+import { hasAiConsent, saveAiConsent } from '../model/ai-consent-storage';
 import type { SessionSetupStep } from '../model/session-setup-rules';
 import { useSessionSetupStore } from '../model/session-setup-store';
 import { SessionSetup } from './session-setup';
 
+const USER_ID = 1;
 const CREATE_URL = '*/api/v1/interview-sessions';
 const AOS_STACKS_URL = '*/api/v1/interview-stack-groups/AOS/stacks';
 const CS_TOPICS_URL = '*/api/v1/interview-topics';
@@ -41,7 +45,14 @@ function renderSessionSetup({ step, onCreated = vi.fn(async () => {}) }: RenderO
       </AudioPlayerProvider>
     );
   }
-  return renderWithProviders(SessionSetupHarness);
+
+  // 실제 앱에서는 인증 라우트가 화면을 그리기 전에 사용자를 캐시에 넣는다.
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
+  queryClient.setQueryData(getUserQueryKey(), { userId: USER_ID });
+
+  return renderWithProviders(SessionSetupHarness, { queryClient });
 }
 
 function fillCsDraft() {
@@ -54,6 +65,8 @@ function fillCsDraft() {
 
 beforeEach(() => {
   useSessionSetupStore.getState().reset();
+  localStorage.clear();
+  saveAiConsent(USER_ID);
   server.use(
     http.get(CS_TOPICS_URL, () =>
       HttpResponse.json([{ topic: 'ALGORITHM', displayName: '알고리즘' }]),
@@ -271,6 +284,71 @@ describe('SessionSetup', () => {
     );
     expect(onCreated).not.toHaveBeenCalled();
     expect(useSessionSetupStore.getState().topics).toEqual(['ALGORITHM']);
+  });
+
+  describe('AI 전송 동의', () => {
+    function recordCreateRequests() {
+      const requestCreate = vi.fn();
+      server.use(
+        http.post(CREATE_URL, () => {
+          requestCreate();
+          return HttpResponse.json({ sessionId: 12 }, { status: 201 });
+        }),
+      );
+      return requestCreate;
+    }
+
+    beforeEach(() => {
+      localStorage.clear();
+      fillCsDraft();
+    });
+
+    it('동의한 적이 없으면 세션을 만들지 않고 보내는 정보와 받는 곳을 알린다', async () => {
+      const requestCreate = recordCreateRequests();
+      await renderSessionSetup({ step: 'confirm' });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+
+      const dialog = within(await screen.findByRole('dialog', { name: 'AI가 답변을 채점해요' }));
+      expect(dialog.getByText('면접 질문, 답변 텍스트, 답변 음성')).toBeInTheDocument();
+      expect(dialog.getByText('OpenAI (미국)')).toBeInTheDocument();
+      expect(requestCreate).not.toHaveBeenCalled();
+    });
+
+    it('동의하면 동의를 저장하고 바로 세션을 만든다', async () => {
+      recordCreateRequests();
+      const onCreated = vi.fn(async () => {});
+      await renderSessionSetup({ step: 'confirm', onCreated });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+      await userEvent.click(await screen.findByRole('button', { name: '동의하고 시작하기' }));
+
+      await waitFor(() => expect(onCreated).toHaveBeenCalledWith(12));
+      expect(hasAiConsent(USER_ID)).toBe(true);
+    });
+
+    it('취소하면 세션을 만들지 않고 다음에 다시 묻는다', async () => {
+      const requestCreate = recordCreateRequests();
+      await renderSessionSetup({ step: 'confirm' });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+      await userEvent.click(await screen.findByRole('button', { name: '취소' }));
+
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(hasAiConsent(USER_ID)).toBe(false);
+      expect(requestCreate).not.toHaveBeenCalled();
+    });
+
+    it('같은 기기에서 다른 계정만 동의했으면 다시 묻는다', async () => {
+      saveAiConsent(USER_ID + 1);
+      const requestCreate = recordCreateRequests();
+      await renderSessionSetup({ step: 'confirm' });
+
+      await userEvent.click(await screen.findByRole('button', { name: '시작하기' }));
+
+      expect(await screen.findByRole('dialog')).toBeInTheDocument();
+      expect(requestCreate).not.toHaveBeenCalled();
+    });
   });
 
   describe('음성 모드 마이크 권한', () => {

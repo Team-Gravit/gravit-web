@@ -5,8 +5,10 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { isNativeApp, requestNative } from '@/shared/api';
 import { Button } from '@/shared/ui/button';
+import { useUser } from '@/entities/user';
 
 import { useCreateInterviewSession } from '../api/use-create-interview-session';
+import { hasAiConsent, saveAiConsent } from '../model/ai-consent-storage';
 import {
   buildCreateSessionRequest,
   canProceed,
@@ -16,6 +18,7 @@ import {
   type SessionSetupStep,
 } from '../model/session-setup-rules';
 import { useSessionSetupStore } from '../model/session-setup-store';
+import { AiConsentModal } from './ai-consent-modal';
 import { AnswerTypeStep } from './answer-type-step';
 import { ConfirmStep } from './confirm-step';
 import { MicPermissionModal } from './mic-permission-modal';
@@ -163,9 +166,30 @@ function StartSessionButton({ onCreated }: { onCreated: (sessionId: number) => P
 
   const { unlock } = useAudioPlayer();
   const navigate = useNavigate();
+  const { data: user } = useUser();
+  const [isConsentModalOpen, setIsConsentModalOpen] = useState(false);
   const [isMicModalOpen, setIsMicModalOpen] = useState(false);
 
-  async function handleStartClick() {
+  function handleStartClick() {
+    // 사용자를 확인하지 못했으면 동의 여부도 알 수 없으므로 다시 묻는다.
+    if (!user || !hasAiConsent(user.userId)) {
+      setIsConsentModalOpen(true);
+      return;
+    }
+
+    void startSession();
+  }
+
+  function handleConsentAgree() {
+    if (user) {
+      saveAiConsent(user.userId);
+    }
+
+    setIsConsentModalOpen(false);
+    void startSession();
+  }
+
+  async function startSession() {
     // 오디오 언락은 제스처 안에서 가장 먼저 동기로 처리한다.
     unlock();
 
@@ -215,6 +239,11 @@ function StartSessionButton({ onCreated }: { onCreated: (sessionId: number) => P
       >
         시작하기
       </Button>
+      <AiConsentModal
+        open={isConsentModalOpen}
+        onOpenChange={setIsConsentModalOpen}
+        onAgree={handleConsentAgree}
+      />
       <MicPermissionModal
         open={isMicModalOpen}
         onOpenChange={setIsMicModalOpen}
