@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import type { LeagueUser } from '@/entities/league';
 import { cn } from '@/shared/lib/cn';
 import { useDelayedFlag } from '@/shared/lib/use-delayed-flag';
@@ -63,7 +65,14 @@ export function RankingList({
   const isLoadingDelayed = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
   const showSkeleton = isLoading && isLoadingDelayed;
 
-  const { scrollRef, topSentinelRef, bottomSentinelRef, targetRef, hasCentered } = useScrollAnchor({
+  const {
+    scrollRef,
+    topSentinelRef,
+    bottomSentinelRef,
+    targetRef,
+    hasCentered,
+    userScrollHandlers,
+  } = useScrollAnchor({
     centerMode,
     rowCount: users.length,
     firstRowId: users[0]?.userId ?? null,
@@ -100,16 +109,20 @@ export function RankingList({
   return (
     <div
       ref={scrollRef}
+      {...userScrollHandlers}
       // 받아 둔 목록의 맨 위여도 더 높은 순위가 남아 있으면 새로고침 대신 이어서 불러온다.
       {...(hasUnloadedRowsAbove && { [PULL_TO_REFRESH_BLOCK_ATTRIBUTE]: '' })}
       // 위에 행이 추가될 때의 위치 보정은 useScrollAnchor가 한다. 브라우저의 자동 보정까지 겹치면 두 번 밀린다.
       className="scrollbar-hide px-4 flex h-full flex-col gap-3 overflow-y-auto [overflow-anchor:none] pt-6 pb-3 md:gap-6 md:px-5.5 md:py-1"
     >
-      {/* 센티넬은 스켈레톤이 아니라 실제 행 옆에 둔다. 미리 불러오는 거리를 실제 행 기준으로 재기 위해서다. */}
       {hasUnloadedRowsAbove && hasCentered && (
-        <UnloadedRows hasError={hasLoadError} onRetry={onRetryLoadPrevious} />
+        <UnloadedRows
+          sentinelRef={topSentinelRef}
+          sentinelClassName="bottom-0"
+          hasError={hasLoadError}
+          onRetry={onRetryLoadPrevious}
+        />
       )}
-      {hasUnloadedRowsAbove && <div ref={topSentinelRef} className="h-px shrink-0" />}
       {users.map((user) => {
         const isMine = user.userId === myUserId;
 
@@ -122,21 +135,32 @@ export function RankingList({
           />
         );
       })}
-      <div ref={bottomSentinelRef} className="h-px shrink-0" />
-      {hasNextPage && <UnloadedRows hasError={hasLoadError} onRetry={onRetryLoadMore} />}
+      {hasNextPage && (
+        <UnloadedRows
+          sentinelRef={bottomSentinelRef}
+          sentinelClassName="top-0"
+          hasError={hasLoadError}
+          onRetry={onRetryLoadMore}
+        />
+      )}
     </div>
   );
 }
 
 interface UnloadedRowsProps {
+  sentinelRef: Ref<HTMLDivElement>;
+  /** 센티넬을 실제 행과 맞닿은 가장자리에 붙인다. 미리 불러오는 거리를 실제 행 기준으로 재기 위해서다. */
+  sentinelClassName: 'top-0' | 'bottom-0';
   hasError: boolean;
   onRetry: () => Promise<unknown>;
 }
 
 /** 아직 불러오지 않은 순위 자리. 실패해도 스켈레톤 높이를 유지해 보던 순위가 밀리지 않게 한다. */
-function UnloadedRows({ hasError, onRetry }: UnloadedRowsProps) {
+function UnloadedRows({ sentinelRef, sentinelClassName, hasError, onRetry }: UnloadedRowsProps) {
   return (
     <div className="relative shrink-0">
+      {/* 목록의 자식으로 두면 앞뒤로 gap이 한 번씩 더 생겨 스켈레톤과 실제 행의 자리가 어긋난다. */}
+      <div ref={sentinelRef} className={cn('absolute h-px w-full', sentinelClassName)} />
       <div className={cn('flex flex-col gap-3 md:gap-6', hasError && 'invisible')}>
         <SkeletonRows count={MORE_SKELETON_ROW_COUNT} />
       </div>
