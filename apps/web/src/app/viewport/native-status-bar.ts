@@ -27,6 +27,7 @@ export function resolveStatusBarStyle(
 
 /**
  * 화면 이동이 끝날 때마다 시계 글자색을 native 셸에 알린다. 앱 부팅 시 한 번 호출한다.
+ * iOS가 글자색을 멋대로 되돌려도 웹은 알 수 없으므로, 직전과 같은 값이어도 보내 다시 칠하게 한다.
  * 브라우저에서는 받을 곳이 없으므로 아무것도 하지 않는다.
  */
 export function syncNativeStatusBarStyle(router: typeof appRouter): void {
@@ -35,15 +36,8 @@ export function syncNativeStatusBarStyle(router: typeof appRouter): void {
     return;
   }
 
-  let sentStyle: StatusBarStyle | undefined;
-
   router.subscribe('onResolved', () => {
     const style = resolveStatusBarStyle(router.state.matches);
-    if (style === sentStyle) {
-      return;
-    }
-
-    sentStyle = style;
     bridge.postMessage(JSON.stringify({ type: STATUS_BAR_STYLE_MESSAGE_TYPE, style }));
   });
 }

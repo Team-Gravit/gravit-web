@@ -50,7 +50,7 @@ describe('syncNativeStatusBarStyle', () => {
     delete window.ReactNativeWebView;
   });
 
-  it('이동이 끝날 때 글자색이 바뀌었을 때만 native 에 알린다', () => {
+  it('글자색이 직전과 같아도 이동이 끝날 때마다 native 에 알린다', () => {
     const postMessage = vi.fn();
     window.ReactNativeWebView = { postMessage };
     const { router, navigate } = createFakeRouter();
@@ -61,6 +61,7 @@ describe('syncNativeStatusBarStyle', () => {
     navigate({});
 
     expect(postMessage.mock.calls.map(([message]) => JSON.parse(message))).toEqual([
+      { type: STATUS_BAR_STYLE_MESSAGE_TYPE, style: 'light' },
       { type: STATUS_BAR_STYLE_MESSAGE_TYPE, style: 'light' },
       { type: STATUS_BAR_STYLE_MESSAGE_TYPE, style: 'dark' },
     ]);
