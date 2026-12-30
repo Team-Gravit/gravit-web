@@ -3,12 +3,15 @@ import { Outlet, createFileRoute, useMatches } from '@tanstack/react-router';
 import { APP_SHELL_SCROLL_RESTORATION_ID } from '@/app/router/scroll-restoration';
 import { cn } from '@/shared/lib/cn';
 import { usePushRegistration } from '@/features/push-register';
+import { UnexpectedErrorPage } from '@/pages/error';
 import { BottomTabBar } from '@/widgets/bottom-tab-bar';
 import { Header, type HeaderVariant } from '@/widgets/header';
 import { NotificationPopover } from '@/widgets/notification';
 
 export const Route = createFileRoute('/_authenticated/_app-shell')({
   component: AppShell,
+  // 셸 자체가 실패하면 하단 탭도 없으므로 홈 버튼이 있는 화면을 쓴다.
+  errorComponent: () => <UnexpectedErrorPage />,
 });
 
 /**

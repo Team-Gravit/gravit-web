@@ -356,7 +356,9 @@ describe('온보딩 게이트 — 조회 실패와 대기', () => {
       throw new Error('화면 렌더 실패');
     });
 
-    expect(await screen.findByText('화면 렌더 실패')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: '화면을 불러오지 못했어요.' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(USER_CHECK_FAILED_MESSAGE)).not.toBeInTheDocument();
   });
 });
