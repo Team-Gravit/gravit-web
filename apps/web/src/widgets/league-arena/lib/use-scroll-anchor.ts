@@ -5,8 +5,9 @@ const CENTER_SCROLL_MAX_WAIT_MS = 2000;
 // `scrollend`가 없는 브라우저(iOS 26.2 미만)는 끝을 알 수 없어 대략의 시간만큼 기다린다.
 const CENTER_SCROLL_ESTIMATE_MS = 600;
 
-// 목록 끝이 이만큼 가까워지면 다음 순위를 미리 불러온다. 모바일 기준 약 8행(한 페이지는 10행)이다.
-const PRELOAD_DISTANCE_PX = 600;
+// 목록 끝이 이만큼 가까워지면 다음 순위를 미리 불러온다. 모바일 기준 약 16행(한 페이지는 10행)이다.
+// 응답이 500ms 걸려도 빠르게 튕긴 스크롤이 끝에 막히지 않는 거리로 정했다 (#482 측정).
+const PRELOAD_DISTANCE_PX = 1200;
 const PRELOAD_ROOT_MARGIN = `${PRELOAD_DISTANCE_PX}px 0px`;
 
 interface UseScrollAnchorParams {
