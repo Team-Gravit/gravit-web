@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LeagueUser } from '@/entities/league';
@@ -160,6 +161,43 @@ describe('RankingList', () => {
       render(<RankingList {...baseProps} />);
 
       expect(screen.queryByTestId('skeleton-row')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('더 불러오기에 실패했을 때', () => {
+    it('자동 요청을 멈추고, 다시 시도를 누르면 onRetryLoadMore 를 호출한다', async () => {
+      // 목록 끝이 항상 미리 불러오기 범위 안에 있는 상황을 만든다.
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(private callback: IntersectionObserverCallback) {}
+          observe() {
+            this.callback(
+              [{ isIntersecting: true }] as IntersectionObserverEntry[],
+              this as unknown as IntersectionObserver,
+            );
+          }
+          disconnect() {}
+        },
+      );
+      const onLoadMore = vi.fn();
+      const onRetryLoadMore = vi.fn(() => Promise.resolve());
+      const props: RankingListProps = {
+        users: [{ userId: MY_USER_ID }] as LeagueUser[],
+        hasNextPage: true,
+        isFetchingNextPage: false,
+        onLoadMore,
+        onRetryLoadMore,
+      };
+      const { rerender } = render(<RankingList {...props} />);
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+      rerender(<RankingList {...props} isFetchingNextPage />);
+      rerender(<RankingList {...props} hasLoadError />);
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+      expect(onRetryLoadMore).toHaveBeenCalledTimes(1);
     });
   });
 });

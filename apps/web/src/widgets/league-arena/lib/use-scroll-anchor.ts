@@ -28,6 +28,9 @@ interface UseScrollAnchorParams {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   onLoadMore: () => void;
+
+  /** 마지막 불러오기가 실패했는가. 자동으로 다시 부르면 실패가 끝없이 반복되므로 재시도 전까지 멈춘다. */
+  hasLoadError: boolean;
 }
 
 /** 스크롤이 멈추면 onSettle을 한 번 부른다. 반환한 함수를 부르면 대기를 취소한다. */
@@ -79,6 +82,7 @@ export function useScrollAnchor({
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
+  hasLoadError,
 }: UseScrollAnchorParams) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const topSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -182,7 +186,7 @@ export function useScrollAnchor({
   useEffect(() => {
     const root = scrollRef.current;
     const target = bottomSentinelRef.current;
-    if (!root || !target || !hasNextPage) return;
+    if (!root || !target || !hasNextPage || hasLoadError) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -196,13 +200,13 @@ export function useScrollAnchor({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [centerMode, hasCentered, hasNextPage, isFetchingPage, onLoadMore, rowCount]);
+  }, [centerMode, hasCentered, hasNextPage, isFetchingPage, onLoadMore, hasLoadError, rowCount]);
 
   // --- 상단 센티넬: 위로 더 불러오기 (센터 모드 전용, 센터링 이후에만 콜백 동작) ---
   useEffect(() => {
     const root = scrollRef.current;
     const target = topSentinelRef.current;
-    if (!centerMode || !root || !target || !hasPreviousPage) return;
+    if (!centerMode || !root || !target || !hasPreviousPage || hasLoadError) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -215,7 +219,15 @@ export function useScrollAnchor({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [centerMode, hasCentered, hasPreviousPage, isFetchingPage, onLoadPrevious, rowCount]);
+  }, [
+    centerMode,
+    hasCentered,
+    hasPreviousPage,
+    isFetchingPage,
+    onLoadPrevious,
+    hasLoadError,
+    rowCount,
+  ]);
 
   return { scrollRef, topSentinelRef, bottomSentinelRef, targetRef, hasCentered };
 }

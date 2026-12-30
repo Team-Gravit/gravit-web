@@ -88,6 +88,11 @@ export function LeagueArena({ seasonName, myLeagueId, myRank, myUserId }: League
             hasPreviousPage={Boolean(myRankingQuery.hasPreviousPage)}
             isFetchingPreviousPage={myRankingQuery.isFetchingPreviousPage}
             onLoadPrevious={myRankingQuery.fetchPreviousPage}
+            hasLoadError={
+              rankingQuery.isFetchNextPageError || rankingQuery.isFetchPreviousPageError
+            }
+            onRetryLoadMore={() => rankingQuery.fetchNextPage({ throwOnError: true })}
+            onRetryLoadPrevious={() => rankingQuery.fetchPreviousPage({ throwOnError: true })}
             animateCentering={animateCentering}
           />
         </section>
