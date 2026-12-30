@@ -1,15 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LeagueUser } from '@/entities/league';
 import { PullToRefresh } from '@/shared/ui/pull-to-refresh';
 
 import { RankingList, type RankingListProps } from './ranking-list';
+import type { UserRankRowProps } from './user-rank-row';
 
 const MY_USER_ID = 57;
 
 vi.mock('./user-rank-row', () => ({
-  UserRankRow: ({ user }: { user: LeagueUser }) => <div>{`row-${user.userId}`}</div>,
+  UserRankRow: ({ user, ref }: UserRankRowProps) => <div ref={ref}>{`row-${user.userId}`}</div>,
 }));
 
 function renderRankingList(props: Partial<RankingListProps>) {
@@ -37,8 +38,10 @@ function renderRankingList(props: Partial<RankingListProps>) {
   return { pullRow };
 }
 
-describe('RankingList 당겨서 새로고침', () => {
+describe('RankingList', () => {
   beforeEach(() => {
+    // jsdom 에는 scrollIntoView 가 없다.
+    Element.prototype.scrollIntoView = vi.fn();
     // jsdom 에는 IntersectionObserver 가 없다. 여기서는 불러오기를 일으키지 않는다.
     vi.stubGlobal(
       'IntersectionObserver',
@@ -69,5 +72,47 @@ describe('RankingList 당겨서 새로고침', () => {
     const { pullRow } = renderRankingList({ hasPreviousPage: true });
 
     expect(pullRow()).toBe('pulling');
+  });
+
+  describe('첫 진입에 위아래 순위 불러오기', () => {
+    const onLoadPrevious = vi.fn();
+    const onLoadMore = vi.fn();
+    const props: RankingListProps = {
+      users: [{ userId: MY_USER_ID }] as LeagueUser[],
+      myUserId: MY_USER_ID,
+      hasPreviousPage: true,
+      isFetchingPreviousPage: false,
+      onLoadPrevious,
+      hasNextPage: true,
+      isFetchingNextPage: false,
+      onLoadMore,
+    };
+
+    beforeEach(() => {
+      onLoadPrevious.mockClear();
+      onLoadMore.mockClear();
+    });
+
+    it('스켈레톤이 뜰 만큼 응답이 늦어도 위 순위를 불러온다', () => {
+      vi.useFakeTimers();
+      const { rerender } = render(<RankingList {...props} users={[]} isLoading />);
+      act(() => vi.advanceTimersByTime(1000));
+
+      rerender(<RankingList {...props} />);
+      vi.useRealTimers();
+
+      expect(onLoadPrevious).toHaveBeenCalledTimes(1);
+    });
+
+    it('위 순위를 불러오는 중에는 아래 순위를 요청하지 않고, 끝나면 요청한다', () => {
+      const { rerender } = render(<RankingList {...props} />);
+      expect(onLoadPrevious).toHaveBeenCalledTimes(1);
+
+      rerender(<RankingList {...props} isFetchingPreviousPage />);
+      expect(onLoadMore).not.toHaveBeenCalled();
+
+      rerender(<RankingList {...props} />);
+      expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
   });
 });
