@@ -1,5 +1,6 @@
 import type { LeagueUser } from '@/entities/league';
 import { useDelayedFlag } from '@/shared/lib/use-delayed-flag';
+import { PULL_TO_REFRESH_BLOCK_ATTRIBUTE } from '@/shared/ui/pull-to-refresh';
 
 import { useScrollAnchor } from '../lib/use-scroll-anchor';
 import { RankingRowSkeleton } from './ranking-row-skeleton';
@@ -42,6 +43,7 @@ export function RankingList({
   animateCentering = true,
 }: RankingListProps) {
   const centerMode = myUserId != null;
+  const hasUnloadedRowsAbove = centerMode && hasPreviousPage;
 
   // 로딩이 임계 시간을 넘겨야 스켈레톤을 띄운다(빠른 응답은 그냥 데이터로 채움).
   const showSkeleton = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
@@ -84,9 +86,11 @@ export function RankingList({
   return (
     <div
       ref={scrollRef}
+      // 받아 둔 목록의 맨 위여도 더 높은 순위가 남아 있으면 새로고침 대신 이어서 불러온다.
+      {...(hasUnloadedRowsAbove && { [PULL_TO_REFRESH_BLOCK_ATTRIBUTE]: '' })}
       className="scrollbar-hide px-4 flex h-full flex-col gap-3 overflow-y-auto pt-6 pb-3 md:gap-6 md:px-5.5 md:py-1"
     >
-      {centerMode && hasPreviousPage && <div ref={topSentinelRef} className="h-px shrink-0" />}
+      {hasUnloadedRowsAbove && <div ref={topSentinelRef} className="h-px shrink-0" />}
       {users.map((user) => {
         const isMine = user.userId === myUserId;
 

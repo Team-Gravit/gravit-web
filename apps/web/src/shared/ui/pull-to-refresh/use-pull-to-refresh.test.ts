@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PULL_TO_REFRESH_BLOCK_ATTRIBUTE } from './pull-gesture';
 import { usePullToRefresh } from './use-pull-to-refresh';
 
 interface Point {
@@ -135,6 +136,19 @@ describe('usePullToRefresh', () => {
     const { container, touchTarget, result } = setup();
     container.style.overflowY = 'auto';
     container.scrollTop = 40;
+
+    const moveEvent = pull(touchTarget, 300);
+
+    expect(result.current.status).toBe('idle');
+    expect(moveEvent.defaultPrevented).toBe(false);
+  });
+
+  it('당김을 막은 영역 안에서는 맨 위여도 당기기를 시작하지 않는다', () => {
+    const { container, touchTarget, result } = setup();
+    const blockedArea = document.createElement('div');
+    blockedArea.setAttribute(PULL_TO_REFRESH_BLOCK_ATTRIBUTE, '');
+    container.append(blockedArea);
+    blockedArea.append(touchTarget);
 
     const moveEvent = pull(touchTarget, 300);
 
