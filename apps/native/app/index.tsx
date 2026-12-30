@@ -176,8 +176,8 @@ export default function WebviewPage() {
   }, []);
 
   // iOS는 앱이 오래 백그라운드에 있다 돌아오면 상태 표시줄을 기본(검은 글자)으로 되돌리기도 한다.
-  // `<StatusBar>`는 마지막으로 보낸 값을 기억해 같은 값이면 네이티브를 다시 부르지 않고, 웹도 화면이
-  // 같으면 다시 보내지 않는다. 그래서 앱이 앞으로 올 때 직접 다시 적용한다.
+  // `<StatusBar>`는 마지막으로 보낸 값을 기억해 같은 값이면 네이티브를 다시 부르지 않고, 웹은 화면을
+  // 이동할 때만 값을 보낸다. 그래서 앱이 앞으로 올 때 직접 다시 적용한다.
   // 복귀 이벤트 직후 한 번만 적용하면 iOS가 그 뒤에 되돌리는 경우를 놓치므로 간격을 두고 여러 번 적용한다.
   // 기기에서 어느 시점이 필요한지 확인되면 필요한 횟수만 남긴다.
   useEffect(() => {
@@ -243,6 +243,8 @@ export default function WebviewPage() {
     const nextStatusBarStyle = readStatusBarStyle(event.nativeEvent.data);
     if (nextStatusBarStyle) {
       setStatusBarStyle(nextStatusBarStyle);
+      // 값이 같으면 `<StatusBar>`가 네이티브를 다시 부르지 않는다. iOS가 되돌린 색을 덮도록 직접 적용한다.
+      StatusBar.setStyle(nextStatusBarStyle);
       return;
     }
 
