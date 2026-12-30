@@ -1,5 +1,7 @@
 import type { LeagueUser } from '@/entities/league';
+import { cn } from '@/shared/lib/cn';
 import { useDelayedFlag } from '@/shared/lib/use-delayed-flag';
+import { CardRetryStatus } from '@/shared/ui/card';
 import { PULL_TO_REFRESH_BLOCK_ATTRIBUTE } from '@/shared/ui/pull-to-refresh';
 
 import { useScrollAnchor } from '../lib/use-scroll-anchor';
@@ -7,6 +9,8 @@ import { RankingRowSkeleton } from './ranking-row-skeleton';
 import { UserRankRow } from './user-rank-row';
 
 const SKELETON_ROW_COUNT = 8;
+// 더 불러올 순위가 남은 쪽 끝에 이어 붙이는 스켈레톤 행 수. 미리 불러오기가 늦을 때만 화면에 보인다.
+const MORE_SKELETON_ROW_COUNT = 3;
 // 이 시간(ms) 이상 로딩이 지속될 때만 스켈레톤을 띄운다. 빠른 응답의 깜빡임 방지.
 const SKELETON_DELAY_MS = 300;
 
@@ -25,6 +29,11 @@ export interface RankingListProps {
   hasPreviousPage?: boolean;
   isFetchingPreviousPage?: boolean;
   onLoadPrevious?: () => void;
+  /** 위나 아래 순위를 더 불러오다 실패했는가. 남은 쪽 끝의 스켈레톤을 재시도 버튼으로 바꾼다. */
+  hasLoadError?: boolean;
+  /** 거부되면 실패로 보고 토스트를 띄운다. */
+  onRetryLoadMore?: () => Promise<unknown>;
+  onRetryLoadPrevious?: () => Promise<unknown>;
   /** 센터링을 애니메이션으로 보여줄지(첫 진입) 즉시 점프할지(티어 전환 재진입). */
   animateCentering?: boolean;
 }
@@ -40,6 +49,9 @@ export function RankingList({
   hasPreviousPage = false,
   isFetchingPreviousPage = false,
   onLoadPrevious = () => {},
+  hasLoadError = false,
+  onRetryLoadMore = () => Promise.resolve(),
+  onRetryLoadPrevious = () => Promise.resolve(),
   animateCentering = true,
 }: RankingListProps) {
   const centerMode = myUserId != null;
@@ -51,7 +63,7 @@ export function RankingList({
   const isLoadingDelayed = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
   const showSkeleton = isLoading && isLoadingDelayed;
 
-  const { scrollRef, topSentinelRef, bottomSentinelRef, targetRef } = useScrollAnchor({
+  const { scrollRef, topSentinelRef, bottomSentinelRef, targetRef, hasCentered } = useScrollAnchor({
     centerMode,
     rowCount: users.length,
     firstRowId: users[0]?.userId ?? null,
@@ -63,14 +75,13 @@ export function RankingList({
     hasNextPage,
     isFetchingNextPage,
     onLoadMore,
+    hasLoadError,
   });
 
   if (showSkeleton) {
     return (
       <div className="flex w-full flex-col px-4 pt-6 md:px-5.5 md:py-1 gap-3 md:gap-6">
-        {Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
-          <RankingRowSkeleton key={index} />
-        ))}
+        <SkeletonRows count={SKELETON_ROW_COUNT} />
       </div>
     );
   }
@@ -94,6 +105,10 @@ export function RankingList({
       // 위에 행이 추가될 때의 위치 보정은 useScrollAnchor가 한다. 브라우저의 자동 보정까지 겹치면 두 번 밀린다.
       className="scrollbar-hide px-4 flex h-full flex-col gap-3 overflow-y-auto [overflow-anchor:none] pt-6 pb-3 md:gap-6 md:px-5.5 md:py-1"
     >
+      {/* 센티넬은 스켈레톤이 아니라 실제 행 옆에 둔다. 미리 불러오는 거리를 실제 행 기준으로 재기 위해서다. */}
+      {hasUnloadedRowsAbove && hasCentered && (
+        <UnloadedRows hasError={hasLoadError} onRetry={onRetryLoadPrevious} />
+      )}
       {hasUnloadedRowsAbove && <div ref={topSentinelRef} className="h-px shrink-0" />}
       {users.map((user) => {
         const isMine = user.userId === myUserId;
@@ -108,6 +123,35 @@ export function RankingList({
         );
       })}
       <div ref={bottomSentinelRef} className="h-px shrink-0" />
+      {hasNextPage && <UnloadedRows hasError={hasLoadError} onRetry={onRetryLoadMore} />}
     </div>
   );
+}
+
+interface UnloadedRowsProps {
+  hasError: boolean;
+  onRetry: () => Promise<unknown>;
+}
+
+/** 아직 불러오지 않은 순위 자리. 실패해도 스켈레톤 높이를 유지해 보던 순위가 밀리지 않게 한다. */
+function UnloadedRows({ hasError, onRetry }: UnloadedRowsProps) {
+  return (
+    <div className="relative shrink-0">
+      <div className={cn('flex flex-col gap-3 md:gap-6', hasError && 'invisible')}>
+        <SkeletonRows count={MORE_SKELETON_ROW_COUNT} />
+      </div>
+      {hasError && (
+        <CardRetryStatus
+          sectionName="순위"
+          onRetry={onRetry}
+          // 기본 문구색은 흰 카드용 회색이라 어두운 리그 배경에서 잘 안 보인다.
+          className="absolute inset-0 [&>p]:text-text-2-w"
+        />
+      )}
+    </div>
+  );
+}
+
+function SkeletonRows({ count }: { count: number }) {
+  return Array.from({ length: count }).map((_, index) => <RankingRowSkeleton key={index} />);
 }

@@ -28,6 +28,9 @@ interface UseScrollAnchorParams {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   onLoadMore: () => void;
+
+  /** 마지막 불러오기가 실패했는가. 자동으로 다시 부르면 실패가 끝없이 반복되므로 재시도 전까지 멈춘다. */
+  hasLoadError: boolean;
 }
 
 /** 스크롤이 멈추면 onSettle을 한 번 부른다. 반환한 함수를 부르면 대기를 취소한다. */
@@ -65,6 +68,7 @@ function waitForScrollSettle(
  * - 비(非)센터 모드: 하단 센티넬만으로 아래로만 더 불러온다.
  *
  * 반환한 ref를 스크롤 컨테이너·상/하단 센티넬·내 행에 각각 붙인다.
+ * 목록 위의 스켈레톤 행은 `hasCentered`가 true일 때부터 그려야 높이 보정이 맞는다.
  */
 export function useScrollAnchor({
   centerMode,
@@ -78,6 +82,7 @@ export function useScrollAnchor({
   hasNextPage,
   isFetchingNextPage,
   onLoadMore,
+  hasLoadError,
 }: UseScrollAnchorParams) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const topSentinelRef = useRef<HTMLDivElement | null>(null);
@@ -87,6 +92,8 @@ export function useScrollAnchor({
   // 양방향 로딩을 켜도 되는지. 센터링이 끝난 순간 이미 미리 불러오기 범위 안일 수 있어, state로 두고
   // 옵저버를 다시 걸어 현재 위치부터 판단하게 한다.
   const [hasCentered, setHasCentered] = useState(false);
+  // 센터링이 끝난 렌더에서 목록 위에 스켈레톤 행이 붙는다. 그 높이를 한 번 보정하기 위한 체크.
+  const wasCenteredRef = useRef(false);
   // 센터링을 한 번만 시작하기 위한 가드.
   const centeringStartedRef = useRef(false);
   const cancelSettleWaitRef = useRef<(() => void) | null>(null);
@@ -163,11 +170,14 @@ export function useScrollAnchor({
     const isPrepend =
       prevFirstRowIdRef.current !== null && firstRowId !== prevFirstRowIdRef.current;
 
-    if (hasCentered && isPrepend) {
+    const isTopSkeletonAdded = hasCentered && !wasCenteredRef.current;
+
+    if (hasCentered && (isPrepend || isTopSkeletonAdded)) {
       // 위에 끼워진 행 높이만큼 scrollTop 을 밀어 보이는 위치를 고정한다.
       container.scrollTop += container.scrollHeight - prevScrollHeightRef.current;
     }
 
+    wasCenteredRef.current = hasCentered;
     prevFirstRowIdRef.current = firstRowId;
     prevScrollHeightRef.current = container.scrollHeight;
   }, [hasCentered, firstRowId, rowCount]);
@@ -176,7 +186,7 @@ export function useScrollAnchor({
   useEffect(() => {
     const root = scrollRef.current;
     const target = bottomSentinelRef.current;
-    if (!root || !target || !hasNextPage) return;
+    if (!root || !target || !hasNextPage || hasLoadError) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -190,13 +200,13 @@ export function useScrollAnchor({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [centerMode, hasCentered, hasNextPage, isFetchingPage, onLoadMore, rowCount]);
+  }, [centerMode, hasCentered, hasNextPage, isFetchingPage, onLoadMore, hasLoadError, rowCount]);
 
   // --- 상단 센티넬: 위로 더 불러오기 (센터 모드 전용, 센터링 이후에만 콜백 동작) ---
   useEffect(() => {
     const root = scrollRef.current;
     const target = topSentinelRef.current;
-    if (!centerMode || !root || !target || !hasPreviousPage) return;
+    if (!centerMode || !root || !target || !hasPreviousPage || hasLoadError) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -209,7 +219,15 @@ export function useScrollAnchor({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [centerMode, hasCentered, hasPreviousPage, isFetchingPage, onLoadPrevious, rowCount]);
+  }, [
+    centerMode,
+    hasCentered,
+    hasPreviousPage,
+    isFetchingPage,
+    onLoadPrevious,
+    hasLoadError,
+    rowCount,
+  ]);
 
-  return { scrollRef, topSentinelRef, bottomSentinelRef, targetRef };
+  return { scrollRef, topSentinelRef, bottomSentinelRef, targetRef, hasCentered };
 }
