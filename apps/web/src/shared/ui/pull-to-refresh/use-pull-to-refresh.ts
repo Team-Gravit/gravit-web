@@ -3,6 +3,7 @@ import { type RefObject, useEffect, useEffectEvent, useRef, useState } from 'rea
 import {
   applyRubberband,
   canScrollUpWithin,
+  isPullBlocked,
   type PullDirection,
   resolvePullDirection,
 } from './pull-gesture';
@@ -44,7 +45,7 @@ function wait(milliseconds: number): Promise<void> {
 
 /**
  * 컨테이너를 아래로 당기는 터치를 추적해 새로고침 상태를 돌려준다.
- * 안쪽 스크롤이 남아 있거나 새로고침 중이면 당김을 받지 않는다.
+ * 안쪽 스크롤이 남아 있거나, 당김을 막은 영역이거나, 새로고침 중이면 당김을 받지 않는다.
  * onRefresh 실패는 onRefreshError에 전달하고 최소 표시 시간이 지난 뒤 idle로 돌아간다.
  *
  * @returns 현재 단계와 콘텐츠를 아래로 옮길 거리.
@@ -91,7 +92,7 @@ export function usePullToRefresh({
       // 앱 셸 스크롤 영역은 container 바깥에 있으므로 문서 루트까지 확인
       if (
         event.target instanceof Element &&
-        canScrollUpWithin(event.target, document.documentElement)
+        (isPullBlocked(event.target) || canScrollUpWithin(event.target, document.documentElement))
       ) {
         return;
       }

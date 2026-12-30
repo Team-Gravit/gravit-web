@@ -1,8 +1,13 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
-// 첫 진입 smooth 스크롤이 끝났다고 보고 옵저버를 켜기까지 기다리는 시간(ms).
-// 네이티브 smooth 스크롤은 끝나는 시점을 알려주지 않아 대략의 시간만큼 기다린다.
-const CENTER_SCROLL_SETTLE_MS = 600;
+// 첫 진입 smooth 스크롤은 `scrollend`로 끝을 안다. 스크롤할 거리가 없으면 이벤트가 오지 않아 상한을 둔다.
+const CENTER_SCROLL_MAX_WAIT_MS = 2000;
+// `scrollend`가 없는 브라우저(iOS 26.2 미만)는 끝을 알 수 없어 대략의 시간만큼 기다린다.
+const CENTER_SCROLL_ESTIMATE_MS = 600;
+
+// 목록 끝이 이만큼 가까워지면 다음 순위를 미리 불러온다. 모바일 기준 약 8행(한 페이지는 10행)이다.
+const PRELOAD_DISTANCE_PX = 600;
+const PRELOAD_ROOT_MARGIN = `${PRELOAD_DISTANCE_PX}px 0px`;
 
 interface UseScrollAnchorParams {
   /** 내 순위를 중앙에 띄우는 모드(내 티어일 때만 true). false면 하단 단방향 무한스크롤만 한다. */
@@ -23,6 +28,29 @@ interface UseScrollAnchorParams {
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   onLoadMore: () => void;
+}
+
+/** 스크롤이 멈추면 onSettle을 한 번 부른다. 반환한 함수를 부르면 대기를 취소한다. */
+function waitForScrollSettle(
+  container: HTMLElement,
+  isAnimated: boolean,
+  onSettle: () => void,
+): () => void {
+  const supportsScrollEnd = 'onscrollend' in container;
+  const animatedWait = supportsScrollEnd ? CENTER_SCROLL_MAX_WAIT_MS : CENTER_SCROLL_ESTIMATE_MS;
+  const timer = window.setTimeout(settle, isAnimated ? animatedWait : 0);
+  container.addEventListener('scrollend', settle);
+
+  function cancel() {
+    clearTimeout(timer);
+    container.removeEventListener('scrollend', settle);
+  }
+  function settle() {
+    cancel();
+    onSettle();
+  }
+
+  return cancel;
 }
 
 /**
@@ -56,11 +84,12 @@ export function useScrollAnchor({
   const bottomSentinelRef = useRef<HTMLDivElement | null>(null);
   const targetRef = useRef<HTMLDivElement | null>(null);
 
-  // 옵저버(양방향 로딩)를 켜도 되는 시점. 센터링 스크롤이 끝난 뒤 true가 된다.
-  const hasCenteredRef = useRef(false);
+  // 양방향 로딩을 켜도 되는지. 센터링이 끝난 순간 이미 미리 불러오기 범위 안일 수 있어, state로 두고
+  // 옵저버를 다시 걸어 현재 위치부터 판단하게 한다.
+  const [hasCentered, setHasCentered] = useState(false);
   // 센터링을 한 번만 시작하기 위한 가드.
   const centeringStartedRef = useRef(false);
-  const settleTimerRef = useRef<number | null>(null);
+  const cancelSettleWaitRef = useRef<(() => void) | null>(null);
 
   // 진입 버퍼링을 방향별로 한 번씩만 요청하기 위한 체크.
   const prevBufferedRef = useRef(false);
@@ -69,6 +98,9 @@ export function useScrollAnchor({
   // prepend 보정용: 직전 렌더의 첫 행 식별자와 컨테이너 높이.
   const prevFirstRowIdRef = useRef<number | null>(null);
   const prevScrollHeightRef = useRef(0);
+
+  // 무한 쿼리는 요청을 하나만 유지해서, 한쪽을 불러오는 중에 반대쪽을 요청하면 앞의 요청이 취소된다.
+  const isFetchingPage = isFetchingPreviousPage || isFetchingNextPage;
 
   // --- 진입 센터링: (첫 진입만) 위/아래 버퍼 확보 후 내 행을 중앙으로 ---
   useLayoutEffect(() => {
@@ -80,17 +112,17 @@ export function useScrollAnchor({
     // 버퍼링은 첫 진입(animate)에서만. 재진입은 이미 캐시된 이웃 위에서 바로 센터한다 — 재진입마다
     // fetch를 돌리면 빠른 티어 전환 중 비동기 로딩이 센터 타이밍과 엇갈려 위치가 어긋난다.
     if (animateCentering) {
-      if (hasPreviousPage && !prevBufferedRef.current && !isFetchingPreviousPage) {
+      if (isFetchingPage) return;
+      if (hasPreviousPage && !prevBufferedRef.current) {
         prevBufferedRef.current = true;
         onLoadPrevious();
         return;
       }
-      if (hasNextPage && !nextBufferedRef.current && !isFetchingNextPage) {
+      if (hasNextPage && !nextBufferedRef.current) {
         nextBufferedRef.current = true;
         onLoadMore();
         return;
       }
-      if (isFetchingPreviousPage || isFetchingNextPage) return;
     }
 
     // 버퍼가 준비됐거나 더 받을 페이지가 없음 → 중앙 정렬. 이후 prepend 보정의 기준점도 지금 값으로.
@@ -99,31 +131,27 @@ export function useScrollAnchor({
     prevFirstRowIdRef.current = firstRowId;
     target.scrollIntoView({ behavior: animateCentering ? 'smooth' : 'auto', block: 'center' });
 
-    // 즉시 점프(재진입)는 바로 옵저버를 켜도 안전하고, smooth(첫 진입)는 스크롤이 끝날 때쯤 켠다.
-    if (animateCentering) {
-      settleTimerRef.current = window.setTimeout(() => {
-        hasCenteredRef.current = true;
-      }, CENTER_SCROLL_SETTLE_MS);
-    } else {
-      hasCenteredRef.current = true;
-    }
+    // 즉시 점프(재진입)는 바로 켜도 안전하고, smooth(첫 진입)는 스크롤이 끝난 뒤 켠다.
+    cancelSettleWaitRef.current = waitForScrollSettle(container, animateCentering, () =>
+      setHasCentered(true),
+    );
   }, [
     centerMode,
     hasTarget,
     animateCentering,
     firstRowId,
     hasPreviousPage,
-    isFetchingPreviousPage,
     onLoadPrevious,
     hasNextPage,
-    isFetchingNextPage,
     onLoadMore,
+    isFetchingPage,
   ]);
 
-  // 언마운트 시 대기 중인 타이머 정리.
+  // 언마운트 시 대기를 정리한다. 다시 마운트되면(StrictMode) 센터링부터 새로 한다.
   useEffect(() => {
     return () => {
-      if (settleTimerRef.current !== null) clearTimeout(settleTimerRef.current);
+      cancelSettleWaitRef.current?.();
+      centeringStartedRef.current = false;
     };
   }, []);
 
@@ -135,14 +163,14 @@ export function useScrollAnchor({
     const isPrepend =
       prevFirstRowIdRef.current !== null && firstRowId !== prevFirstRowIdRef.current;
 
-    if (hasCenteredRef.current && isPrepend) {
+    if (hasCentered && isPrepend) {
       // 위에 끼워진 행 높이만큼 scrollTop 을 밀어 보이는 위치를 고정한다.
       container.scrollTop += container.scrollHeight - prevScrollHeightRef.current;
     }
 
     prevFirstRowIdRef.current = firstRowId;
     prevScrollHeightRef.current = container.scrollHeight;
-  }, [firstRowId, rowCount]);
+  }, [hasCentered, firstRowId, rowCount]);
 
   // --- 하단 센티넬: 아래로 더 불러오기 ---
   useEffect(() => {
@@ -153,16 +181,16 @@ export function useScrollAnchor({
     const observer = new IntersectionObserver(
       ([entry]) => {
         // 센터 모드 진입 중(센터링 전)에는 버퍼링을 명시 호출이 맡으므로 콜백을 막는다.
-        if (centerMode && !hasCenteredRef.current) return;
-        if (entry.isIntersecting && hasNextPage && !isFetchingNextPage) {
+        if (centerMode && !hasCentered) return;
+        if (entry.isIntersecting && hasNextPage && !isFetchingPage) {
           onLoadMore();
         }
       },
-      { root, threshold: 1 },
+      { root, rootMargin: PRELOAD_ROOT_MARGIN },
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [centerMode, hasNextPage, isFetchingNextPage, onLoadMore, rowCount]);
+  }, [centerMode, hasCentered, hasNextPage, isFetchingPage, onLoadMore, rowCount]);
 
   // --- 상단 센티넬: 위로 더 불러오기 (센터 모드 전용, 센터링 이후에만 콜백 동작) ---
   useEffect(() => {
@@ -172,16 +200,16 @@ export function useScrollAnchor({
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!hasCenteredRef.current) return;
-        if (entry.isIntersecting && hasPreviousPage && !isFetchingPreviousPage) {
+        if (!hasCentered) return;
+        if (entry.isIntersecting && hasPreviousPage && !isFetchingPage) {
           onLoadPrevious();
         }
       },
-      { root, threshold: 1 },
+      { root, rootMargin: PRELOAD_ROOT_MARGIN },
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [centerMode, hasPreviousPage, isFetchingPreviousPage, onLoadPrevious, rowCount]);
+  }, [centerMode, hasCentered, hasPreviousPage, isFetchingPage, onLoadPrevious, rowCount]);
 
   return { scrollRef, topSentinelRef, bottomSentinelRef, targetRef };
 }

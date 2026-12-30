@@ -45,6 +45,16 @@ export function canScrollUpWithin(target: Element, boundary: Element): boolean {
   return false;
 }
 
+/**
+ * 맨 위에 닿아도 당겨서 새로고침을 시작하지 않을 영역에 붙이는 속성.
+ * 위쪽에 아직 불러오지 않은 내용이 남은 목록처럼, 스크롤 위치만으로는 맨 위인지 알 수 없을 때 쓴다.
+ */
+export const PULL_TO_REFRESH_BLOCK_ATTRIBUTE = 'data-pull-to-refresh-block';
+
+export function isPullBlocked(target: Element): boolean {
+  return target.closest(`[${PULL_TO_REFRESH_BLOCK_ATTRIBUTE}]`) !== null;
+}
+
 export type PullDirection = 'undecided' | 'pull' | 'ignore';
 
 /**
