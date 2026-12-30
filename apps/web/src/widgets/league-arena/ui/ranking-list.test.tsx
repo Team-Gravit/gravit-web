@@ -9,6 +9,9 @@ import type { UserRankRowProps } from './user-rank-row';
 
 const MY_USER_ID = 57;
 
+vi.mock('./ranking-row-skeleton', () => ({
+  RankingRowSkeleton: () => <div data-testid="skeleton-row" />,
+}));
 vi.mock('./user-rank-row', () => ({
   UserRankRow: ({ user, ref }: UserRankRowProps) => <div ref={ref}>{`row-${user.userId}`}</div>,
 }));
@@ -113,6 +116,50 @@ describe('RankingList', () => {
 
       rerender(<RankingList {...props} />);
       expect(onLoadMore).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('더 불러올 순위가 남은 쪽의 스켈레톤 행', () => {
+    const baseProps: RankingListProps = {
+      users: [{ userId: MY_USER_ID }] as LeagueUser[],
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      onLoadMore: () => {},
+    };
+
+    it('아래 순위가 남아 있으면 마지막 행 뒤에 보여준다', () => {
+      render(<RankingList {...baseProps} hasNextPage />);
+
+      const lastRow = screen.getByText(`row-${MY_USER_ID}`);
+      const [skeletonRow] = screen.getAllByTestId('skeleton-row');
+      expect(lastRow.compareDocumentPosition(skeletonRow)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('위 순위가 남아 있으면 센터링이 끝난 뒤 첫 행 앞에 보여준다', () => {
+      vi.useFakeTimers();
+      // 티어를 다시 골라 들어온 경우라 불러오기 없이 바로 센터링한다.
+      render(
+        <RankingList
+          {...baseProps}
+          myUserId={MY_USER_ID}
+          hasPreviousPage
+          animateCentering={false}
+        />,
+      );
+      expect(screen.queryByTestId('skeleton-row')).not.toBeInTheDocument();
+
+      act(() => vi.runAllTimers());
+      vi.useRealTimers();
+
+      const firstRow = screen.getByText(`row-${MY_USER_ID}`);
+      const [skeletonRow] = screen.getAllByTestId('skeleton-row');
+      expect(firstRow.compareDocumentPosition(skeletonRow)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+    });
+
+    it('위아래를 모두 불러왔으면 보여주지 않는다', () => {
+      render(<RankingList {...baseProps} />);
+
+      expect(screen.queryByTestId('skeleton-row')).not.toBeInTheDocument();
     });
   });
 });

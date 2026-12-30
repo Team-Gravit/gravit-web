@@ -7,6 +7,8 @@ import { RankingRowSkeleton } from './ranking-row-skeleton';
 import { UserRankRow } from './user-rank-row';
 
 const SKELETON_ROW_COUNT = 8;
+// 더 불러올 순위가 남은 쪽 끝에 이어 붙이는 스켈레톤 행 수. 미리 불러오기가 늦을 때만 화면에 보인다.
+const MORE_SKELETON_ROW_COUNT = 3;
 // 이 시간(ms) 이상 로딩이 지속될 때만 스켈레톤을 띄운다. 빠른 응답의 깜빡임 방지.
 const SKELETON_DELAY_MS = 300;
 
@@ -51,7 +53,7 @@ export function RankingList({
   const isLoadingDelayed = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
   const showSkeleton = isLoading && isLoadingDelayed;
 
-  const { scrollRef, topSentinelRef, bottomSentinelRef, targetRef } = useScrollAnchor({
+  const { scrollRef, topSentinelRef, bottomSentinelRef, targetRef, hasCentered } = useScrollAnchor({
     centerMode,
     rowCount: users.length,
     firstRowId: users[0]?.userId ?? null,
@@ -68,9 +70,7 @@ export function RankingList({
   if (showSkeleton) {
     return (
       <div className="flex w-full flex-col px-4 pt-6 md:px-5.5 md:py-1 gap-3 md:gap-6">
-        {Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
-          <RankingRowSkeleton key={index} />
-        ))}
+        <SkeletonRows count={SKELETON_ROW_COUNT} />
       </div>
     );
   }
@@ -94,6 +94,8 @@ export function RankingList({
       // 위에 행이 추가될 때의 위치 보정은 useScrollAnchor가 한다. 브라우저의 자동 보정까지 겹치면 두 번 밀린다.
       className="scrollbar-hide px-4 flex h-full flex-col gap-3 overflow-y-auto [overflow-anchor:none] pt-6 pb-3 md:gap-6 md:px-5.5 md:py-1"
     >
+      {/* 센티넬은 스켈레톤이 아니라 실제 행 옆에 둔다. 미리 불러오는 거리를 실제 행 기준으로 재기 위해서다. */}
+      {hasUnloadedRowsAbove && hasCentered && <SkeletonRows count={MORE_SKELETON_ROW_COUNT} />}
       {hasUnloadedRowsAbove && <div ref={topSentinelRef} className="h-px shrink-0" />}
       {users.map((user) => {
         const isMine = user.userId === myUserId;
@@ -108,6 +110,11 @@ export function RankingList({
         );
       })}
       <div ref={bottomSentinelRef} className="h-px shrink-0" />
+      {hasNextPage && <SkeletonRows count={MORE_SKELETON_ROW_COUNT} />}
     </div>
   );
+}
+
+function SkeletonRows({ count }: { count: number }) {
+  return Array.from({ length: count }).map((_, index) => <RankingRowSkeleton key={index} />);
 }
