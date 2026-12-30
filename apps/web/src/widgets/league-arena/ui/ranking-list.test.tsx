@@ -200,4 +200,93 @@ describe('RankingList', () => {
       expect(onRetryLoadMore).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('미리 불러오는 방향', () => {
+    const rootMargins: (string | undefined)[] = [];
+    const onLoadPrevious = vi.fn();
+    const onLoadMore = vi.fn();
+
+    /** 위아래 순위가 모두 남은 내 티어 목록을 센터링이 끝난 상태로 그린다. */
+    function renderCenteredList() {
+      vi.useFakeTimers();
+      render(
+        <RankingList
+          users={[{ userId: MY_USER_ID }] as LeagueUser[]}
+          myUserId={MY_USER_ID}
+          animateCentering={false}
+          hasPreviousPage
+          onLoadPrevious={onLoadPrevious}
+          hasNextPage
+          isFetchingNextPage={false}
+          onLoadMore={onLoadMore}
+        />,
+      );
+      act(() => vi.runAllTimers());
+      vi.useRealTimers();
+      return screen.getByText(`row-${MY_USER_ID}`);
+    }
+
+    function drag(row: HTMLElement, distance: number) {
+      fireEvent.touchStart(row, { touches: [{ clientX: 0, clientY: 100 }] });
+      fireEvent.touchMove(row, { touches: [{ clientX: 0, clientY: 100 + distance }] });
+    }
+
+    function stubObserver(isIntersecting: boolean) {
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          private targets: Element[] = [];
+          constructor(
+            private callback: IntersectionObserverCallback,
+            options?: IntersectionObserverInit,
+          ) {
+            rootMargins.push(options?.rootMargin);
+          }
+          observe(target: Element) {
+            this.targets.push(target);
+            if (this.targets.length < 2) return;
+            this.callback(
+              this.targets.map((item) => ({
+                target: item,
+                isIntersecting,
+              })) as unknown as IntersectionObserverEntry[],
+              this as unknown as IntersectionObserver,
+            );
+          }
+          disconnect() {}
+        },
+      );
+    }
+
+    beforeEach(() => {
+      rootMargins.length = 0;
+      onLoadPrevious.mockClear();
+      onLoadMore.mockClear();
+    });
+
+    it('목록을 움직이기 전에는 어느 쪽도 미리 불러오지 않는다', () => {
+      stubObserver(false);
+      renderCenteredList();
+
+      expect(rootMargins.at(-1)).toBe('0px 0px 0px');
+    });
+
+    it('손가락을 아래로 끌면 위쪽만, 위로 끌면 아래쪽만 미리 불러온다', () => {
+      stubObserver(false);
+      const row = renderCenteredList();
+
+      drag(row, 50);
+      expect(rootMargins.at(-1)).toMatch(/^[1-9]\d*px 0px 0px$/);
+
+      drag(row, -50);
+      expect(rootMargins.at(-1)).toMatch(/^0px 0px [1-9]\d*px$/);
+    });
+
+    it('위아래 끝이 동시에 감지되어도 한쪽만 요청한다', () => {
+      stubObserver(true);
+      renderCenteredList();
+
+      expect(onLoadPrevious.mock.calls.length + onLoadMore.mock.calls.length).toBe(1);
+    });
+  });
 });

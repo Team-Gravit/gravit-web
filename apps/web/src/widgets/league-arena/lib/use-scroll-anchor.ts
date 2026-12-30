@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  type TouchEvent,
+  type WheelEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 // 첫 진입 smooth 스크롤은 `scrollend`로 끝을 안다. 스크롤할 거리가 없으면 이벤트가 오지 않아 상한을 둔다.
 const CENTER_SCROLL_MAX_WAIT_MS = 2000;
@@ -6,9 +13,10 @@ const CENTER_SCROLL_MAX_WAIT_MS = 2000;
 const CENTER_SCROLL_ESTIMATE_MS = 600;
 
 // 목록 끝이 이만큼 가까워지면 다음 순위를 미리 불러온다. 모바일 기준 약 16행(한 페이지는 10행)이다.
-// 응답이 500ms 걸려도 빠르게 튕긴 스크롤이 끝에 막히지 않는 거리로 정했다 (#482 측정).
+// 튕기는 스크롤을 흉내 내 600px와 비교해 정했다 (#482 측정).
 const PRELOAD_DISTANCE_PX = 1200;
-const PRELOAD_ROOT_MARGIN = `${PRELOAD_DISTANCE_PX}px 0px`;
+// 손가락이 이만큼 움직여야 스크롤 방향으로 본다. 탭할 때의 흔들림을 거른다.
+const TOUCH_DIRECTION_THRESHOLD_PX = 6;
 
 interface UseScrollAnchorParams {
   /** 내 순위를 중앙에 띄우는 모드(내 티어일 때만 true). false면 하단 단방향 무한스크롤만 한다. */
@@ -66,9 +74,10 @@ function waitForScrollSettle(
  *   스크롤이 멈춘 뒤에 옵저버를 켠다.
  * - 상단 prepend는 보이는 위치가 아래로 튀므로, 늘어난 높이만큼 scrollTop을 더해 보정한다
  *   (paint 전에 해야 깜빡이지 않아 useLayoutEffect).
+ * - 미리 불러오기는 사용자가 움직이는 방향으로만 한다. `userScrollHandlers`가 방향을 알아낸다.
  * - 비(非)센터 모드: 하단 센티넬만으로 아래로만 더 불러온다.
  *
- * 반환한 ref를 스크롤 컨테이너·상/하단 센티넬·내 행에 각각 붙인다.
+ * 반환한 ref를 스크롤 컨테이너·상/하단 센티넬·내 행에 각각 붙이고, `userScrollHandlers`를 컨테이너에 펼친다.
  * 목록 위의 스켈레톤 행은 `hasCentered`가 true일 때부터 그려야 높이 보정이 맞는다.
  */
 export function useScrollAnchor({
@@ -95,6 +104,10 @@ export function useScrollAnchor({
   const [hasCentered, setHasCentered] = useState(false);
   // 센터링이 끝난 렌더에서 목록 위에 스켈레톤 행이 붙는다. 그 높이를 한 번 보정하기 위한 체크.
   const wasCenteredRef = useRef(false);
+  // 사용자가 목록을 움직이는 방향. 그 방향만 미리 불러와 안 볼 순위까지 받지 않는다. 움직이기 전이나
+  // 반대 방향은 끝이 화면에 들어올 때만 불러온다.
+  const [scrollDirection, setScrollDirection] = useState<'up' | 'down' | null>(null);
+  const touchStartYRef = useRef(0);
   // 센터링을 한 번만 시작하기 위한 가드.
   const centeringStartedRef = useRef(false);
   const cancelSettleWaitRef = useRef<(() => void) | null>(null);
@@ -183,52 +196,68 @@ export function useScrollAnchor({
     prevScrollHeightRef.current = container.scrollHeight;
   }, [hasCentered, firstRowId, rowCount]);
 
-  // --- 하단 센티넬: 아래로 더 불러오기 ---
+  // --- 상·하단 센티넬: 끝이 가까워지면 더 불러오기 ---
   useEffect(() => {
     const root = scrollRef.current;
-    const target = bottomSentinelRef.current;
-    if (!root || !target || !hasNextPage || hasLoadError) return;
+    // 센터 모드 진입 중(센터링 전)에는 버퍼링을 명시 호출이 맡는다.
+    const isReady = !centerMode || hasCentered;
+    if (!root || !isReady || isFetchingPage || hasLoadError) return;
 
+    const topMargin = scrollDirection === 'up' ? PRELOAD_DISTANCE_PX : 0;
+    const bottomMargin = scrollDirection === 'down' ? PRELOAD_DISTANCE_PX : 0;
+    // 옵저버를 하나만 둔다. 둘로 나누면 위아래가 동시에 울려 나중 요청이 앞의 요청을 취소한다.
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        // 센터 모드 진입 중(센터링 전)에는 버퍼링을 명시 호출이 맡으므로 콜백을 막는다.
-        if (centerMode && !hasCentered) return;
-        if (entry.isIntersecting && hasNextPage && !isFetchingPage) {
+      (entries) => {
+        const reached = entries.find((entry) => entry.isIntersecting);
+        if (!reached) return;
+
+        if (reached.target === topSentinelRef.current) {
+          onLoadPrevious();
+        } else {
           onLoadMore();
         }
       },
-      { root, rootMargin: PRELOAD_ROOT_MARGIN },
+      { root, rootMargin: `${topMargin}px 0px ${bottomMargin}px` },
     );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [centerMode, hasCentered, hasNextPage, isFetchingPage, onLoadMore, hasLoadError, rowCount]);
-
-  // --- 상단 센티넬: 위로 더 불러오기 (센터 모드 전용, 센터링 이후에만 콜백 동작) ---
-  useEffect(() => {
-    const root = scrollRef.current;
-    const target = topSentinelRef.current;
-    if (!centerMode || !root || !target || !hasPreviousPage || hasLoadError) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!hasCentered) return;
-        if (entry.isIntersecting && hasPreviousPage && !isFetchingPage) {
-          onLoadPrevious();
-        }
-      },
-      { root, rootMargin: PRELOAD_ROOT_MARGIN },
-    );
-    observer.observe(target);
+    if (hasPreviousPage && topSentinelRef.current) observer.observe(topSentinelRef.current);
+    if (hasNextPage && bottomSentinelRef.current) observer.observe(bottomSentinelRef.current);
     return () => observer.disconnect();
   }, [
     centerMode,
     hasCentered,
+    scrollDirection,
     hasPreviousPage,
+    hasNextPage,
     isFetchingPage,
     onLoadPrevious,
+    onLoadMore,
     hasLoadError,
     rowCount,
   ]);
 
-  return { scrollRef, topSentinelRef, bottomSentinelRef, targetRef, hasCentered };
+  // 센터링·위치 보정도 scroll 이벤트를 내므로, 사용자가 움직인 것인지는 터치와 휠로 구분한다.
+  const userScrollHandlers = {
+    onTouchStart: (event: TouchEvent) => {
+      touchStartYRef.current = event.touches[0].clientY;
+    },
+    onTouchMove: (event: TouchEvent) => {
+      const deltaY = event.touches[0].clientY - touchStartYRef.current;
+      if (Math.abs(deltaY) < TOUCH_DIRECTION_THRESHOLD_PX) return;
+      // 손가락을 아래로 끌면 목록은 위로 올라간다.
+      setScrollDirection(deltaY > 0 ? 'up' : 'down');
+    },
+    onWheel: (event: WheelEvent) => {
+      if (event.deltaY === 0) return;
+      setScrollDirection(event.deltaY < 0 ? 'up' : 'down');
+    },
+  };
+
+  return {
+    scrollRef,
+    topSentinelRef,
+    bottomSentinelRef,
+    targetRef,
+    hasCentered,
+    userScrollHandlers,
+  };
 }

@@ -65,7 +65,14 @@ export function RankingList({
   const isLoadingDelayed = useDelayedFlag(isLoading, SKELETON_DELAY_MS);
   const showSkeleton = isLoading && isLoadingDelayed;
 
-  const { scrollRef, topSentinelRef, bottomSentinelRef, targetRef, hasCentered } = useScrollAnchor({
+  const {
+    scrollRef,
+    topSentinelRef,
+    bottomSentinelRef,
+    targetRef,
+    hasCentered,
+    userScrollHandlers,
+  } = useScrollAnchor({
     centerMode,
     rowCount: users.length,
     firstRowId: users[0]?.userId ?? null,
@@ -102,6 +109,7 @@ export function RankingList({
   return (
     <div
       ref={scrollRef}
+      {...userScrollHandlers}
       // 받아 둔 목록의 맨 위여도 더 높은 순위가 남아 있으면 새로고침 대신 이어서 불러온다.
       {...(hasUnloadedRowsAbove && { [PULL_TO_REFRESH_BLOCK_ATTRIBUTE]: '' })}
       // 위에 행이 추가될 때의 위치 보정은 useScrollAnchor가 한다. 브라우저의 자동 보정까지 겹치면 두 번 밀린다.
