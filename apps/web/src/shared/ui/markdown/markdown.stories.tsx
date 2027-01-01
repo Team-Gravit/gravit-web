@@ -54,7 +54,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '마크다운을 Typography의 prose 스타일로 렌더링한다. GFM 을 지원하고, 원시 HTML 은 `<br>` · `<img>` 만 허용한다. 그 밖의 태그는 그리지 않는다.',
+          '마크다운을 Typography의 prose 스타일로 렌더링한다. GFM 을 지원하고, 원시 HTML 은 `<br>` · `<img>` · `<sup>` · `<sub>` 만 허용한다. 그 밖의 태그는 그리지 않는다.',
       },
     },
   },

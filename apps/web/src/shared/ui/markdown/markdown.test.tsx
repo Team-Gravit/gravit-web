@@ -115,6 +115,44 @@ describe('Markdown', () => {
     expect(renderMarkdown('<br><br>').querySelectorAll('br')).toHaveLength(2);
   });
 
+  it('<sup> 과 <sub> 를 위첨자와 아래첨자로 렌더링한다', () => {
+    const container = renderMarkdown(
+      '4KB(2<sup>12</sup>)이고 log<sub>2</sub>n이다.\n\n| 크기 |\n| --- |\n| 2<sup>10</sup> |',
+    );
+
+    expect(container.querySelector('p > sup')).toHaveTextContent('12');
+    expect(container.querySelector('p > sub')).toHaveTextContent('2');
+    expect(container.querySelector('td > sup')).toHaveTextContent('10');
+    expect(container.querySelector('p')).toHaveTextContent('4KB(212)이고 log2n이다.');
+  });
+
+  it('위첨자 안의 강조와 겹친 위첨자를 유지한다', () => {
+    const container = renderMarkdown('2<sup>**n**<sup>2</sup></sup>');
+
+    expect(container.querySelector('p > sup > strong')).toHaveTextContent('n');
+    expect(container.querySelector('p > sup > sup')).toHaveTextContent('2');
+  });
+
+  it('위첨자 태그의 짝이 맞지 않으면 태그만 버리고 글자는 남긴다', () => {
+    const container = renderMarkdown('2<sup>12 그리고 3</sub> 끝');
+
+    expect(container.querySelector('sup, sub')).toBeNull();
+    expect(container.querySelector('p')).toHaveTextContent('212 그리고 3 끝');
+  });
+
+  it('위첨자 태그의 이벤트 속성은 DOM 에 남지 않는다', () => {
+    const container = renderMarkdown('2<sup onclick="alert(1)">12</sup>');
+
+    expect(container.querySelector('sup')).toHaveTextContent('12');
+    expect(container.querySelector('sup')).not.toHaveAttribute('onclick');
+  });
+
+  it('인라인 코드 안의 <sup> 은 글자로 보여 준다', () => {
+    const container = renderMarkdown('`2<sup>12</sup>`');
+
+    expect(container.querySelector('code')).toHaveTextContent('2<sup>12</sup>');
+  });
+
   it('script · 이벤트 속성 · javascript 링크가 DOM 에 남지 않는다', () => {
     const container = renderMarkdown(
       [
