@@ -2,6 +2,7 @@ import { createRouter } from '@tanstack/react-router';
 
 import { queryClient } from '../query/query-client';
 import { routeTree } from '../routeTree.gen';
+import { RouteError } from './route-error';
 import { SCROLL_TO_TOP_SELECTORS } from './scroll-restoration';
 
 export const router = createRouter({
@@ -14,6 +15,8 @@ export const router = createRouter({
   // 라우터는 기본으로 window 만 맨 위로 올린다. 이 앱은 레이아웃의 상자가 스크롤하므로 함께 지정한다.
   scrollToTopSelectors: SCROLL_TO_TOP_SELECTORS,
   defaultPreloadStaleTime: 0,
+  // 지정하지 않으면 라우터의 영어 화면(Something went wrong!)이 앱 전체를 덮는다.
+  defaultErrorComponent: RouteError,
 });
 
 declare module '@tanstack/react-router' {

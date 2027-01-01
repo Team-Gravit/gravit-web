@@ -26,8 +26,11 @@ export function StudyHeatmap() {
 
   const dailySolvedCounts = data?.dailySolvedCounts;
   const heatmapValues = useMemo(
-    () => (dailySolvedCounts ? transformLearningHistoryToHeatmap(dailySolvedCounts) : undefined),
-    [dailySolvedCounts],
+    () =>
+      dailySolvedCounts
+        ? transformLearningHistoryToHeatmap(dailySolvedCounts, Number(selectedYear))
+        : undefined,
+    [dailySolvedCounts, selectedYear],
   );
 
   let heatmapArea: ReactNode;
@@ -39,7 +42,7 @@ export function StudyHeatmap() {
       </SkeletonReserve>
     );
   } else if (heatmapValues) {
-    heatmapArea = <CalendarHeatmap values={heatmapValues} />;
+    heatmapArea = <CalendarHeatmap values={heatmapValues} year={Number(selectedYear)} />;
   }
 
   // 연도 목록이 아직 없으면(첫 로딩·데이터 없음) 현재 선택 연도만으로 채운다. 시안상 셀렉트는 항상 보인다.

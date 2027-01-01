@@ -1,19 +1,16 @@
 {
-  "headers": [
+  "routes": [
     {
-      "source": "/assets/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    }
-  ],
-  "rewrites": [
+      "src": "/assets/(.*)",
+      "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
+      "continue": true
+    },
+    { "handle": "filesystem" },
     {
-      "source": "/(.*)",
-      "destination": "/"
-    }
+      "src": "/assets/(.*)",
+      "headers": { "Cache-Control": "no-store" },
+      "status": 404
+    },
+    { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
