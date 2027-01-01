@@ -33,4 +33,18 @@ describe('transformLearningHistoryToHeatmap', () => {
       { date: '2026-01-03', count: 0 },
     ]);
   });
+
+  it('지난 연도를 넘기면 그 해 1월 1일부터 12월 31일까지 채운다', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 1));
+
+    const result = transformLearningHistoryToHeatmap(
+      [{ date: '2026-12-31', solvedLessonCount: 4 }],
+      2026,
+    );
+
+    expect(result).toHaveLength(365);
+    expect(result[0]).toEqual({ date: '2026-01-01', count: 0 });
+    expect(result[364]).toEqual({ date: '2026-12-31', count: 4 });
+  });
 });

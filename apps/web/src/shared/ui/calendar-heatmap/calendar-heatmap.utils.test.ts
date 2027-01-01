@@ -42,4 +42,14 @@ describe('createHeatmapWeeks', () => {
     expect(jan1?.count).toBe(7);
     expect(jan1?.level).toBe(3); // 6~9 → level 3
   });
+
+  it('시작 연도의 1월 1일부터 12월 31일까지 만든다', () => {
+    // 2028년은 토요일에 시작하는 윤년이라 54주가 필요하다.
+    const weeks = createHeatmapWeeks({ values: [], startDate: new Date(2028, 0, 1), weeks: 54 });
+    const dates = weeks.flat().flatMap((day) => day.date ?? []);
+
+    expect(dates).toHaveLength(366);
+    expect(dates[0]).toBe('2028-01-01');
+    expect(dates.at(-1)).toBe('2028-12-31');
+  });
 });

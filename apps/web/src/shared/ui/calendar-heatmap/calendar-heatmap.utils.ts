@@ -23,7 +23,7 @@ function formatDate(date: Date) {
 
 /**
  * 연초부터 주 단위 그리드를 만든다. 첫 주는 시작 요일 앞을 빈 셀로 채우고,
- * 올해 마지막 날(12-31) 이후는 만들지 않는다.
+ * 시작 연도의 마지막 날(12-31) 이후는 만들지 않는다.
  */
 export function createHeatmapWeeks({
   values,
@@ -34,7 +34,7 @@ export function createHeatmapWeeks({
   startDate: Date;
   weeks?: number;
 }): CalendarHeatmapWeek[] {
-  const lastDay = `${new Date().getFullYear()}-12-31`;
+  const lastDay = `${startDate.getFullYear()}-12-31`;
   const valueMap = new Map(values.map((item) => [item.date, item.count]));
   const dayOfWeek = startDate.getDay();
 
@@ -61,7 +61,7 @@ export function createHeatmapWeeks({
       week.push({ date, count, level: getHeatmapLevel(count) });
     }
 
-    result.push(week);
+    if (week.length > 0) result.push(week);
   }
 
   return result;
