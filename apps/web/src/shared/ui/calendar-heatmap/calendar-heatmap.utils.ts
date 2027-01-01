@@ -61,7 +61,9 @@ export function createHeatmapWeeks({
       week.push({ date, count, level: getHeatmapLevel(count) });
     }
 
-    if (week.length > 0) result.push(week);
+    if (week.length > 0) {
+      result.push(week);
+    }
   }
 
   return result;
