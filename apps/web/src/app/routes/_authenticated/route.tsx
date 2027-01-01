@@ -1,6 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
 import {
-  ErrorComponent,
   createFileRoute,
   redirect,
   useRouter,
@@ -15,6 +14,7 @@ import {
 import { SessionGuard } from '@/app/auth/session-guard';
 import { clearSession, getSessionToken, restoreSession } from '@/entities/auth';
 import { getUserQueryOptions } from '@/entities/user';
+import { UnexpectedErrorPage } from '@/pages/error';
 import { SessionCheckError, SessionCheckPending } from '@/pages/session-check';
 
 async function loadUser(queryClient: QueryClient) {
@@ -45,7 +45,7 @@ function AuthenticatedRouteError({ error }: ErrorComponentProps) {
   const router = useRouter();
 
   if (!(error instanceof UserCheckFailedError)) {
-    return <ErrorComponent error={error} />;
+    return <UnexpectedErrorPage />;
   }
 
   return <SessionCheckError onRetry={() => router.invalidate()} />;
